@@ -519,14 +519,36 @@ nav button.selected svg {
   padding: 6px;
 }
 .history {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 64px 36px;
+  gap: 10px 16px;
   align-items: center;
   border-top: 1px solid #eeecf1;
   padding: 12px 0;
 }
 .history:first-of-type {
   margin-top: 10px;
+}
+.history-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.history-details .name-solve {
+  padding: 0;
+  margin-top: 4px;
+}
+.history-difficulty {
+  display: flex;
+  justify-content: flex-end;
+}
+.history-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.history-actions button {
+  white-space: nowrap;
 }
 .codeicon {
   background: #f0edf6;
@@ -552,7 +574,6 @@ nav button.selected svg {
   border-radius: 12px;
   padding: 3px 8px;
   background: #f1ebfb;
-  margin-left: auto;
 }
 .Easy {
   background: #e1f2e8;
@@ -561,9 +582,6 @@ nav button.selected svg {
 .Medium {
   background: #fbefd8;
   color: #855b15;
-}
-.edit {
-  margin-left: auto;
 }
 .quest p,
 .empty {
@@ -745,6 +763,9 @@ label select {
   }
 }
 @media (max-width: 610px) {
+  .history {
+    column-gap: 8px;
+  }
   aside {
     flex-wrap: wrap;
     gap: 5px;

@@ -380,7 +380,7 @@ export default function Page() {
             <span className="codeicon">
               <Code2 size={18} />
             </span>
-            <div>
+            <div className="history-details">
               <strong>
                 {l.title ||
                   l.count + " problem" + (l.count === 1 ? "" : "s") + " solved"}
@@ -398,22 +398,26 @@ export default function Page() {
                   </>
                 )}
               </small>
+              {own && !l.title && !l.url && (
+                <button
+                  className="textbtn name-solve"
+                  onClick={() => setEditor({ source: l })}
+                >
+                  Name a solve
+                </button>
+              )}
             </div>
-            {l.difficulty && (
-              <em className={"pill " + l.difficulty}>{l.difficulty}</em>
-            )}
-            {own && !l.title && !l.url && (
-              <button
-                className="textbtn"
-                onClick={() => setEditor({ source: l })}
-              >
-                Name a solve
-              </button>
-            )}
+            <span className="history-difficulty">
+              {l.difficulty && (
+                <em className={"pill " + l.difficulty}>{l.difficulty}</em>
+              )}
+            </span>
             {own && (
-              <button className="textbtn edit" onClick={() => setEditor(l)}>
-                Edit
-              </button>
+              <div className="history-actions">
+                <button className="textbtn" onClick={() => setEditor(l)}>
+                  Edit
+                </button>
+              </div>
             )}
           </div>
         ))}
