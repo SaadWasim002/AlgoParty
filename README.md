@@ -16,7 +16,7 @@ Configure Supabase using the steps below, then open the URL Next.js prints and s
 ## Connect your group
 
 1. Create a free Supabase project. In SQL Editor, run `supabase/schema.sql` once on a fresh database. It installs the tables, restricted grants, membership checks, and row-level security policies.
-2. Registration is currently open to anyone with a confirmed account. To restore invite-only registration, run this in SQL Editor.
+2. Registration is currently open to anyone with an email account. To restore invite-only registration, run this in SQL Editor.
 
    ```sql
    update public.registration_settings set invite_required = true where id = true;
@@ -30,15 +30,15 @@ Configure Supabase using the steps below, then open the URL Next.js prints and s
    on conflict do nothing;
    ```
 
-3. For a small pilot, use Authentication → Users → Add user → Create new user to provision each invited email with a password and auto-confirm it after verifying the friend's identity. Give each friend their own credentials privately. Alternatively, enable email sign-up, keep email confirmation enabled, and configure custom SMTP so friends can create accounts themselves. Supabase's default sender is restricted to project-team addresses. [Supabase email delivery](https://supabase.com/docs/guides/auth/auth-smtp)
+3. In Supabase Authentication → Sign In / Providers → Email, enable email sign-up and turn off Confirm email for the current pilot. New members receive a session immediately after sign-up. To restore verification later, enable Confirm email and configure custom SMTP. [Supabase email delivery](https://supabase.com/docs/guides/auth/auth-smtp)
 4. Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your project. These browser settings take the public project URL and **publishable** key. Keep admin credentials out of the app.
-5. Restart the dev server. Sign in with a confirmed account. Signing in for the first time creates the visible profile. Members can view group progress and edit their own logs. Configure Supabase Auth's Site URL and allowed redirects for your local and production origins.
+5. Restart the dev server. Create an account or sign in. Signing in for the first time creates the visible profile. Members can view group progress and edit their own logs. Configure Supabase Auth's Site URL and allowed redirects for your local and production origins.
 
 ## Deploy to Vercel
 
 Import the AlgoParty repository into Vercel, use the repository root, and choose Next.js. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for Production before building. Deploy and set the resulting HTTPS origin as the Site URL under Supabase Authentication → URL Configuration. Add any other intended sign-in origins to the allowed redirects. Redeploy after changing either environment variable.
 
-Before inviting the group, sign up with one allowlisted email on the deployed site, follow the confirmation link back to that origin, log a solve, sign out, and sign back in. Verify the same solve appears in the member's practice history and leaderboard total.
+Before sharing with the group, sign up on the deployed site, log a solve, sign out, and sign back in. Verify the same solve appears in the member's practice history and leaderboard total.
 
 ## How progress is counted
 
@@ -49,6 +49,8 @@ Quick-log several solves or save one named problem with an optional link, topic,
 Weekly standings reset Monday in Asia/Kolkata. Equal counts share a rank. Each solve earns 10 XP, and every 100 XP gains a level. Profiles show individual activity and offer a friend comparison. The weekly quest counts 30 solves across the party. Daily streaks allow the current day to be completed until midnight.
 
 ## Checks
+
+The animated fire streak emoji is from [Microsoft Fluent Emoji Animated](https://github.com/microsoft/fluentui-emoji-animated), under the MIT license included in `public/emoji/LICENSE.txt`. A still frame is used for inactive streaks and reduced-motion preferences.
 
 ```sh
 npm test

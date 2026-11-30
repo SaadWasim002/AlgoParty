@@ -13,11 +13,11 @@ test("duplicate signup includes both explicit errors and empty identities", () =
   );
 });
 
-test("pending confirmation and a missing identities field avoid a definite account-created claim", () => {
+test("signup without a session directs users to sign in", () => {
   for (const user of [{ identities: [{ id: "identity" }] }, {}]) {
     const feedback = signupFeedback({ session: null, user });
     assert.equal(feedback.type, "success");
-    assert.match(feedback.text, /confirmation email/);
+    assert.match(feedback.text, /Sign in with your email and password/);
     assert.match(feedback.text, /already have an account/);
   }
   assert.equal(
@@ -33,7 +33,7 @@ test("incorrect login and missing account use the same actionable message", () =
   );
   assert.match(
     authErrorMessage({ code: "email_not_confirmed" }),
-    /Confirm your email/,
+    /group organizer/,
   );
   assert.match(authErrorMessage({ code: "weak_password" }), /longer password/);
 });

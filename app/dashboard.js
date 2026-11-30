@@ -88,7 +88,11 @@ function Auth() {
           })
         : await db.auth.signInWithPassword(creds);
       if (res.error) throw res.error;
-      if (signup) setNotice(signupFeedback(res.data));
+      if (signup) {
+        const feedback = signupFeedback(res.data);
+        setNotice(feedback);
+        if (feedback?.type === "success") setSignup(false);
+      }
     } catch (err) {
       setNotice({ type: "error", text: authErrorMessage(err) });
     } finally {
@@ -99,8 +103,12 @@ function Auth() {
     <main className="gate">
       <div className="login">
         <Logo />
-        <h1>{signup ? "Join your party" : "Welcome back"}</h1>
-        <p>Sign in or create an account to join the study group.</p>
+        <h1>{signup ? "Create your account" : "Welcome back"}</h1>
+        <p>
+          {signup
+            ? "Register with your email and password to start tracking your progress immediately."
+            : "Sign in with your email and password to continue studying."}
+        </p>
         <form onSubmit={submit} noValidate aria-busy={busy}>
           {signup && (
             <label>
@@ -109,6 +117,7 @@ function Auth() {
                 required
                 name="name"
                 aria-label="Display name"
+                autoComplete="nickname"
                 maxLength={40}
                 disabled={busy}
                 aria-invalid={!!fieldErrors.name}
@@ -174,7 +183,7 @@ function Auth() {
                 ? "Creating account…"
                 : "Signing in…"
               : signup
-                ? "Create account"
+                ? "Create account and sign in"
                 : "Sign in"}
           </button>
         </form>
@@ -328,9 +337,16 @@ export default function Dashboard({ initialSection = "Overview" }) {
     xp = solves * 10,
     level = Math.floor(xp / 100) + 1;
   const week = monday(day);
-  const weekly = standings(data.members, data.logs, week);
+  const membersWithStreaks = data.members.map((member) => ({
+    ...member,
+    currentStreak: streak(
+      data.logs.filter((log) => log.member_id === member.id),
+      day,
+    ),
+  }));
+  const weekly = standings(membersWithStreaks, data.logs, week);
   const board = standings(
-    data.members,
+    membersWithStreaks,
     data.logs,
     period === "Week" ? week : period === "Month" ? monthStart(day) : "",
   );
@@ -650,10 +666,6 @@ export default function Dashboard({ initialSection = "Overview" }) {
                       <Trophy /> Party leaderboard
                     </h2>
                   </div>
-                  <div className="boardlabels">
-                    <span>This week</span>
-                    <span>Solves</span>
-                  </div>
                   <Board compact list={weekly} me={me} onPick={profile} />
                 </section>
               </div>
@@ -695,10 +707,6 @@ export default function Dashboard({ initialSection = "Overview" }) {
                     <option key={v}>{v}</option>
                   ))}
                 </select>
-              </div>
-              <div className="boardlabels">
-                <span>Rank / Member</span>
-                <span>Solves</span>
               </div>
               <Board list={board} me={me} onPick={profile} />
             </section>

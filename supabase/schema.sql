@@ -46,8 +46,8 @@ create function public.join_party(display_name text) returns void language plpgs
 set search_path = '' as $$
 begin
   if not exists (select 1 from auth.users u
-    where u.id = auth.uid() and u.email_confirmed_at is not null) then
-    raise exception 'Confirm your email before joining the study group.';
+    where u.id = auth.uid() and u.email is not null) then
+    raise exception 'Sign in with your email to join the study group.';
   end if;
   -- Existing members can keep signing in after registration becomes invite-only.
   if exists (select 1 from public.members where id = auth.uid()) then

@@ -514,6 +514,8 @@ nav button.selected svg {
 }
 .membername {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 560;
   font-size: 14px;
 }
@@ -524,6 +526,65 @@ nav button.selected svg {
 }
 .memberrow b {
   font-size: 14px;
+}
+.rank {
+  flex-shrink: 0;
+}
+.board-metrics {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.solve-count {
+  width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.board-chevron {
+  width: 15px;
+  flex-shrink: 0;
+}
+.streak-column,
+.streak-badge {
+  width: 42px;
+  text-align: center;
+}
+.streak-badge {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  height: 46px;
+  isolation: isolate;
+}
+.streak-flame {
+  display: block;
+  width: 44px;
+  height: 44px;
+  filter: grayscale(1) opacity(0.65);
+}
+.streak-flame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.streak-number {
+  position: absolute;
+  top: 64%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #62564d;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.streak-badge.active .streak-flame {
+  filter: drop-shadow(0 1px 4px #ff8b3638);
+}
+.streak-badge.active .streak-number {
+  color: #592700;
+  text-shadow: 0 1px 2px #ffeca66b;
 }
 .textbtn,
 .iconbtn,

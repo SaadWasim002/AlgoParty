@@ -170,26 +170,67 @@ export function Chart({ logs, day, compareLogs }) {
 }
 export function Board({ list, onPick, me, compact }) {
   return (
-    <div className="board">
-      {list.slice(0, compact ? 5 : list.length).map((m, i) => (
-        <button key={m.id} className="memberrow" onClick={() => onPick(m.id)}>
-          <span className="rank">
-            {m.rank === 1 ? (
-              <Crown size={17} />
-            ) : (
-              String(m.rank).padStart(2, "0")
-            )}
-          </span>
-          <Avatar name={m.name} index={i} />
-          <span className="membername">
-            {m.name}
-            {m.id === me && <small>you</small>}
-          </span>
-          <b>{m.score}</b>
-          {!compact && <ChevronRight size={15} />}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="boardlabels">
+        <span>{compact ? "This week" : "Rank / Member"}</span>
+        <span className="board-metrics">
+          <span className="streak-column">Streak</span>
+          <span className="solve-count">Solves</span>
+          {!compact && <span className="board-chevron" aria-hidden="true" />}
+        </span>
+      </div>
+      <div className="board">
+        {list.slice(0, compact ? 5 : list.length).map((m, i) => (
+          <button key={m.id} className="memberrow" onClick={() => onPick(m.id)}>
+            <span className="rank">
+              {m.rank === 1 ? (
+                <Crown size={17} />
+              ) : (
+                String(m.rank).padStart(2, "0")
+              )}
+            </span>
+            <Avatar name={m.name} index={i} />
+            <span className="membername">
+              {m.name}
+              {m.id === me && <small>you</small>}
+            </span>
+            <span className="board-metrics">
+              <span
+                className={
+                  "streak-badge" + (m.currentStreak > 0 ? " active" : "")
+                }
+                role="img"
+                aria-label={m.currentStreak + "-day current streak"}
+                title={m.currentStreak + "-day current streak"}
+              >
+                <picture className="streak-flame" aria-hidden="true">
+                  <source
+                    media="(prefers-reduced-motion: reduce)"
+                    srcSet="/emoji/fire-static.png"
+                  />
+                  <img
+                    src={
+                      m.currentStreak > 0
+                        ? "/emoji/fire-animated.png"
+                        : "/emoji/fire-static.png"
+                    }
+                    width="44"
+                    height="44"
+                    alt=""
+                    decoding="async"
+                  />
+                </picture>
+                <span className="streak-number" aria-hidden="true">
+                  {m.currentStreak}
+                </span>
+              </span>
+              <b className="solve-count">{m.score}</b>
+              {!compact && <ChevronRight className="board-chevron" size={15} />}
+            </span>
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 function DeleteConfirmation({ row, onCancel, onConfirm, onDeleted }) {
