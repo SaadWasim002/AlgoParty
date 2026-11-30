@@ -16,7 +16,13 @@ Open the URL Next.js prints. With both Supabase settings empty, the app opens a 
 ## Connect your group
 
 1. Create a free Supabase project. In SQL Editor, run `supabase/schema.sql` once on a fresh database. It installs the tables, restricted grants, membership checks, and row-level security policies.
-2. Allow each friend's email address in the SQL Editor.
+2. Registration is currently open to anyone with a confirmed account. To restore invite-only registration, run this in SQL Editor.
+
+   ```sql
+   update public.registration_settings set invite_required = true where id = true;
+   ```
+
+   Existing members keep access. Add new friends to the invite list before they join.
 
    ```sql
    insert into public.invites (email)
@@ -26,7 +32,7 @@ Open the URL Next.js prints. With both Supabase settings empty, the app opens a 
 
 3. For a small pilot, use Authentication → Users → Add user → Create new user to provision each invited email with a password and auto-confirm it after verifying the friend's identity. Give each friend their own credentials privately. Alternatively, enable email sign-up, keep email confirmation enabled, and configure custom SMTP so friends can create accounts themselves. Supabase's default sender is restricted to project-team addresses. [Supabase email delivery](https://supabase.com/docs/guides/auth/auth-smtp)
 4. Copy `.env.example` to `.env.local`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your project. These browser settings take the public project URL and **publishable** key. Keep admin credentials out of the app.
-5. Restart the dev server. Sign in with an invited account. Signing in for the first time creates the visible profile. An uninvited authenticated account cannot browse group data. Configure Supabase Auth's Site URL and allowed redirects for your local and production origins.
+5. Restart the dev server. Sign in with a confirmed account. Signing in for the first time creates the visible profile. Members can view group progress and edit their own logs. Configure Supabase Auth's Site URL and allowed redirects for your local and production origins.
 
 ## Deploy to Vercel
 

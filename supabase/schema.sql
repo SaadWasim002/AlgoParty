@@ -4,6 +4,14 @@ begin;
 create table public.invites (
   email text primary key check (email = lower(trim(email)))
 );
+-- Set invite_required to true when the group returns to invite-only registration.
+create table public.registration_settings (
+  id boolean primary key default true check (id),
+  invite_required boolean not null default false
+);
+insert into public.registration_settings (id, invite_required) values (true, false);
+alter table public.registration_settings enable row level security;
+revoke all on public.registration_settings from public, anon, authenticated;
 create table public.members (
   id uuid primary key references auth.users on delete cascade,
   name text not null check (length(trim(name)) between 1 and 40)
@@ -31,9 +39,18 @@ $$;
 create function public.join_party(display_name text) returns void language plpgsql security definer
 set search_path = '' as $$
 begin
-  if not exists (select 1 from auth.users u join public.invites i on i.email = lower(u.email)
+  if not exists (select 1 from auth.users u
     where u.id = auth.uid() and u.email_confirmed_at is not null) then
-    raise exception 'A confirmed, invited email is required.';
+    raise exception 'Confirm your email before joining the study group.';
+  end if;
+  -- Existing members can keep signing in after registration becomes invite-only.
+  if exists (select 1 from public.members where id = auth.uid()) then
+    return;
+  end if;
+  if (select invite_required from public.registration_settings where id = true)
+    and not exists (select 1 from auth.users u join public.invites i on i.email = lower(u.email)
+      where u.id = auth.uid()) then
+    raise exception 'An invitation is required to join the study group.';
   end if;
   insert into public.members(id,name) values(auth.uid(),trim(display_name)) on conflict (id) do nothing;
 end;

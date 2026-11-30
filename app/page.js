@@ -86,7 +86,7 @@ function Auth({ onDemo }) {
       <div className="login">
         <Logo />
         <h1>{signup ? "Join your party" : "Welcome back"}</h1>
-        <p>Use the email invited to your study group.</p>
+        <p>Sign in or create an account to join the study group.</p>
         <form onSubmit={submit}>
           {signup && (
             <label>
@@ -120,7 +120,7 @@ function Auth({ onDemo }) {
             setMsg("");
           }}
         >
-          {signup ? "Already a member? Sign in" : "Invited? Create an account"}
+          {signup ? "Already a member? Sign in" : "Create an account"}
         </button>
         <button className="textbtn" onClick={onDemo}>
           Explore demo
