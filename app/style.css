@@ -678,6 +678,10 @@ label select {
 .danger {
   margin-right: auto;
 }
+.delete-confirmation {
+  width: min(400px, calc(100vw - 64px));
+  padding: 20px;
+}
 .delete-confirmation::backdrop {
   background: #221c3299;
 }
