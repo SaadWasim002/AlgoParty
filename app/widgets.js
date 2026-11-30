@@ -10,6 +10,29 @@ import {
   X,
 } from "lucide-react";
 import { shift, total } from "../lib/stats.mjs";
+
+const DSA_TOPICS = [
+  "Arrays",
+  "Strings",
+  "Linked Lists",
+  "Stacks",
+  "Queues",
+  "Hashing",
+  "Trees",
+  "Graphs",
+  "Heaps",
+  "Sorting",
+  "Binary Search",
+  "Recursion",
+  "Backtracking",
+  "Greedy",
+  "Dynamic Programming",
+  "Bit Manipulation",
+  "Two Pointers",
+  "Sliding Window",
+  "Math",
+];
+
 export function Avatar({ name, index = 0 }) {
   return (
     <span className={"avatar tone" + (index % 5)}>
@@ -254,6 +277,9 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [confirm, setConfirm] = useState(false);
+  const [customTopic, setCustomTopic] = useState(
+    Boolean(entry.topic) && !DSA_TOPICS.includes(entry.topic),
+  );
   const set = (key, value) => setEntry((prev) => ({ ...prev, [key]: value }));
   async function run(action) {
     setBusy(true);
@@ -279,7 +305,13 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => onSave({ ...entry, count: Number(entry.count) }));
+          run(() =>
+            onSave({
+              ...entry,
+              count: Number(entry.count),
+              topic: entry.topic.trim(),
+            }),
+          );
         }}
       >
         <div className="panelhead">
@@ -350,12 +382,23 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
         <div className="two">
           <label>
             Topic
-            <input
-              placeholder="e.g. Arrays"
-              value={entry.topic}
-              maxLength={60}
-              onChange={(e) => set("topic", e.target.value)}
-            />
+            <select
+              aria-label="Topic"
+              value={customTopic ? "__custom__" : entry.topic}
+              onChange={(e) => {
+                const custom = e.target.value === "__custom__";
+                setCustomTopic(custom);
+                set("topic", custom ? "" : e.target.value);
+              }}
+            >
+              <option value="">Unspecified</option>
+              {DSA_TOPICS.map((topic) => (
+                <option value={topic} key={topic}>
+                  {topic}
+                </option>
+              ))}
+              <option value="__custom__">Other</option>
+            </select>
           </label>
           <label>
             Difficulty
@@ -371,6 +414,20 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
             </select>
           </label>
         </div>
+        {customTopic && (
+          <label>
+            Custom topic
+            <input
+              value={entry.topic}
+              onChange={(e) => set("topic", e.target.value)}
+              placeholder="Enter your topic"
+              maxLength={60}
+              required
+              pattern=".*\S.*"
+              title="Enter a topic."
+            />
+          </label>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="actions">
           {row && (

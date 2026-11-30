@@ -101,8 +101,7 @@ aside > .logo {
 .eyebrow,
 .date,
 .boardlabels,
-.legend,
-.demobadge {
+.legend {
   font-size: 13px;
 }
 .navgroup,
@@ -211,11 +210,36 @@ nav button.selected svg {
 .account {
   gap: 12px;
 }
-.demobadge {
-  background: #f0ecf6;
-  color: #68517e;
-  padding: 4px 9px;
-  border-radius: 6px;
+.profile-button {
+  display: inline-flex;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+}
+.profile-settings {
+  max-width: 640px;
+  margin-bottom: 20px;
+}
+.profile-settings h2 {
+  font-size: 20px;
+}
+.profile-settings > p,
+.profile-settings #profile-link-help {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.profile-settings #profile-link-help {
+  margin-bottom: 16px;
+}
+.member-link {
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.member-link a {
+  color: var(--violet);
 }
 .content {
   max-width: 1510px;
@@ -617,6 +641,30 @@ nav button.selected svg {
   margin: 12px 0;
   color: var(--muted);
 }
+.field-error {
+  display: block;
+  margin-top: 5px;
+  color: #ab3f4c;
+  font-size: 14px;
+  font-weight: 400;
+}
+input[aria-invalid="true"] {
+  border-color: #ab3f4c;
+}
+.auth-notice {
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.auth-notice.error {
+  color: #902c38;
+  background: #fcecef;
+}
+.auth-notice.success {
+  color: #2d6549;
+  background: #e8f5ee;
+}
 .login form,
 .login > .textbtn {
   margin-top: 14px;
@@ -664,7 +712,7 @@ label select {
 }
 .two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .actions {
@@ -797,6 +845,9 @@ label select {
   }
 }
 @media (max-width: 610px) {
+  nav .profile-nav {
+    display: none;
+  }
   .history {
     column-gap: 8px;
   }
@@ -879,9 +930,6 @@ label select {
   }
   .breadcrumb {
     font-size: 12px;
-  }
-  .demobadge {
-    font-size: 11px;
   }
   .content {
     padding-inline: 13px;

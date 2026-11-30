@@ -14,7 +14,13 @@ alter table public.registration_settings enable row level security;
 revoke all on public.registration_settings from public, anon, authenticated;
 create table public.members (
   id uuid primary key references auth.users on delete cascade,
-  name text not null check (length(trim(name)) between 1 and 40)
+  name text not null check (length(trim(name)) between 1 and 40),
+  leetcode_url text not null default '' check (
+    leetcode_url = '' or (
+      length(leetcode_url) <= 200 and
+      leetcode_url ~ '^https://leetcode[.]com/u/[A-Za-z0-9_-]+/$'
+    )
+  )
 );
 create table public.logs (
   id uuid primary key,
@@ -59,9 +65,12 @@ revoke all on public.invites, public.members, public.logs from public, anon, aut
 revoke all on function public.is_member(), public.join_party(text) from public, anon;
 grant execute on function public.is_member(), public.join_party(text) to authenticated;
 grant select on public.members, public.logs to authenticated;
+grant update(name,leetcode_url) on public.members to authenticated;
 grant insert, delete on public.logs to authenticated;
 grant update(day,count,title,topic,url,difficulty) on public.logs to authenticated;
 create policy party_profiles on public.members for select to authenticated using (public.is_member());
+create policy own_profile_update on public.members for update to authenticated
+  using (id = (select auth.uid())) with check (id = (select auth.uid()));
 create policy party_logs on public.logs for select to authenticated using (public.is_member());
 create policy own_insert on public.logs for insert to authenticated with check (member_id = auth.uid());
 create policy own_update on public.logs for update to authenticated using (member_id = auth.uid()) with check (member_id = auth.uid());

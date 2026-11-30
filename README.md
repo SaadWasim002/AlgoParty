@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL Next.js prints. With both Supabase settings empty, the app opens a sample dashboard and saves demo edits in that browser. Demo records stay separate from real accounts.
+Configure Supabase using the steps below, then open the URL Next.js prints and sign in. Account services must be configured to use the app.
 
 ## Connect your group
 
@@ -41,6 +41,8 @@ Import the AlgoParty repository into Vercel, use the repository root, and choose
 Before inviting the group, sign up with one allowlisted email on the deployed site, follow the confirmation link back to that origin, log a solve, sign out, and sign back in. Verify the same solve appears in the member's practice history and leaderboard total.
 
 ## How progress is counted
+
+Open My profile from the sidebar or the account avatar to change your display name and save a LeetCode profile link. Other members can open that link from your leaderboard profile. For an existing database, apply `supabase/migrations/20261130124848_add_member_profile_settings.sql` when releasing this feature. The migration adds the link column and grants members permission to update only their own profile.
 
 Quick-log several solves or save one named problem with an optional link, topic, and difficulty. Use **Name a solve** on an unnamed entry to attach details to one solve without increasing the total. The database splits the entry atomically. Members can correct or delete their own entries. Linked problems can only be counted once per member for the same stored URL.
 

@@ -1,0 +1,724 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  BookOpen,
+  Braces,
+  CalendarDays,
+  ChevronRight,
+  Code2,
+  Flame,
+  Gamepad2,
+  LayoutDashboard,
+  LogOut,
+  Medal,
+  Plus,
+  Sparkles,
+  Target,
+  Trophy,
+  Users,
+  UserRound,
+  Zap,
+} from "lucide-react";
+import { db, allRows } from "../lib/client";
+import { authErrorMessage, signupFeedback } from "../lib/auth-feedback.mjs";
+import { today, monday, standings, streak, total } from "../lib/stats.mjs";
+import { Avatar, Board, Chart, LogEditor } from "./widgets";
+import Scenery from "./scenery";
+import ProfileSettings from "./profile";
+const tabs = [
+  ["Overview", LayoutDashboard],
+  ["Practice log", BookOpen],
+  ["Leaderboard", Trophy],
+  ["My profile", UserRound],
+];
+function monthStart(day) {
+  return day.slice(0, 7) + "-01";
+}
+function Logo() {
+  return (
+    <div className="logo">
+      <span>
+        <Gamepad2 size={25} />
+      </span>
+      Algo<span className="purple">Party</span>
+    </div>
+  );
+}
+function Auth() {
+  const [signup, setSignup] = useState(false),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState(null),
+    [fieldErrors, setFieldErrors] = useState({});
+  async function submit(e) {
+    e.preventDefault();
+    if (busy) return;
+    const f = new FormData(e.currentTarget);
+    const email = f.get("email").trim();
+    const password = f.get("password");
+    const name = signup ? f.get("name").trim() : "";
+    const fields = {};
+    if (signup && !name) fields.name = "Enter your display name.";
+    if (!email) fields.email = "Enter your email address.";
+    else if (e.currentTarget.elements.email.validity.typeMismatch)
+      fields.email = "Enter a valid email address.";
+    if (!password) fields.password = "Enter your password.";
+    else if (signup && password.length < 6)
+      fields.password = "Use at least 6 characters for your password.";
+    setFieldErrors(fields);
+    setNotice(null);
+    if (Object.keys(fields).length) {
+      e.currentTarget.elements[Object.keys(fields)[0]].focus();
+      return;
+    }
+    setBusy(true);
+    try {
+      const creds = {
+        email,
+        password,
+      };
+      const res = signup
+        ? await db.auth.signUp({
+            ...creds,
+            options: {
+              emailRedirectTo: location.origin,
+              data: { display_name: name },
+            },
+          })
+        : await db.auth.signInWithPassword(creds);
+      if (res.error) throw res.error;
+      if (signup) setNotice(signupFeedback(res.data));
+    } catch (err) {
+      setNotice({ type: "error", text: authErrorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="gate">
+      <div className="login">
+        <Logo />
+        <h1>{signup ? "Join your party" : "Welcome back"}</h1>
+        <p>Sign in or create an account to join the study group.</p>
+        <form onSubmit={submit} noValidate aria-busy={busy}>
+          {signup && (
+            <label>
+              Display name
+              <input
+                required
+                name="name"
+                aria-label="Display name"
+                maxLength={40}
+                disabled={busy}
+                aria-invalid={!!fieldErrors.name}
+                aria-describedby={fieldErrors.name ? "name-error" : undefined}
+              />
+              {fieldErrors.name && (
+                <span id="name-error" className="field-error">
+                  {fieldErrors.name}
+                </span>
+              )}
+            </label>
+          )}
+          <label>
+            Email
+            <input
+              required
+              type="email"
+              name="email"
+              aria-label="Email"
+              autoComplete="email"
+              disabled={busy}
+              aria-invalid={!!fieldErrors.email}
+              aria-describedby={fieldErrors.email ? "email-error" : undefined}
+            />
+            {fieldErrors.email && (
+              <span id="email-error" className="field-error">
+                {fieldErrors.email}
+              </span>
+            )}
+          </label>
+          <label>
+            Password
+            <input
+              required
+              type="password"
+              disabled={busy}
+              name="password"
+              aria-label="Password"
+              minLength={signup ? 6 : undefined}
+              autoComplete={signup ? "new-password" : "current-password"}
+              aria-invalid={!!fieldErrors.password}
+              aria-describedby={
+                fieldErrors.password ? "password-error" : undefined
+              }
+            />
+            {fieldErrors.password && (
+              <span id="password-error" className="field-error">
+                {fieldErrors.password}
+              </span>
+            )}
+          </label>
+          {notice && (
+            <p
+              className={"auth-notice " + notice.type}
+              role={notice.type === "error" ? "alert" : "status"}
+            >
+              {notice.text}
+            </p>
+          )}
+          <button className="primary" disabled={busy}>
+            {busy
+              ? signup
+                ? "Creating account…"
+                : "Signing in…"
+              : signup
+                ? "Create account"
+                : "Sign in"}
+          </button>
+        </form>
+        <button
+          className="textbtn"
+          disabled={busy}
+          onClick={() => {
+            setSignup(!signup);
+            setNotice(null);
+            setFieldErrors({});
+          }}
+        >
+          {signup ? "Already a member? Sign in" : "Create an account"}
+        </button>
+      </div>
+    </main>
+  );
+}
+export default function Dashboard({ initialSection = "Overview" }) {
+  const router = useRouter();
+  const [session, setSession] = useState(undefined),
+    [data, setData] = useState(null),
+    [error, setError] = useState(""),
+    [retry, setRetry] = useState(0),
+    [day, setDay] = useState("");
+  const [tab, setTab] = useState(initialSection),
+    [focus, setFocus] = useState(""),
+    [period, setPeriod] = useState("Week"),
+    [editor, setEditor] = useState(null);
+  const me = session?.user.id;
+  useEffect(() => {
+    setTab(initialSection);
+    setFocus("");
+  }, [initialSection]);
+  useEffect(() => {
+    setDay(today());
+    const timer = setInterval(() => setDay(today()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (!db) return;
+    const {
+      data: { subscription },
+    } = db.auth.onAuthStateChange((_, s) => setSession(s));
+    return () => subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    if (!day) return;
+    let active = true;
+    setError("");
+    setData(null);
+    if (!me) return;
+    let fetching = false;
+    let joined = false;
+    async function sync() {
+      if (fetching) return;
+      fetching = true;
+      try {
+        if (!joined) {
+          const { error } = await db.rpc("join_party", {
+            display_name: (
+              session.user.user_metadata?.display_name ||
+              session.user.email.split("@")[0]
+            ).slice(0, 40),
+          });
+          if (error) throw error;
+          joined = true;
+        }
+        const [members, logs] = await Promise.all([
+          allRows("members"),
+          allRows("logs"),
+        ]);
+        if (active) {
+          setData({ members, logs });
+          setError("");
+        }
+      } catch (e) {
+        if (active) setError(e.message);
+      } finally {
+        fetching = false;
+      }
+    }
+    sync();
+    window.addEventListener("focus", sync);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", sync);
+    };
+  }, [me, day, retry]);
+  function nav(dest) {
+    setTab(dest);
+    setFocus("");
+    router.push("/?section=" + encodeURIComponent(dest));
+  }
+  function profile(id) {
+    setFocus(id);
+    setTab("Member profile");
+  }
+  async function leave() {
+    const { error } = await db.auth.signOut({ scope: "local" });
+    if (error) {
+      setError(error.message);
+      return;
+    }
+    setData(null);
+    nav("Overview");
+  }
+  if (!db)
+    return (
+      <main className="gate">
+        <div className="login">
+          <Logo />
+          <p role="alert">
+            Account services are unavailable. Please try again later.
+          </p>
+        </div>
+      </main>
+    );
+  if (session === null) return <Auth />;
+  const mine = data?.members.find((m) => m.id === me);
+  if (!data || !mine)
+    return (
+      <main className="gate">
+        <div className="login">
+          <Logo />
+          <p role="status">{error || "Opening your study dashboard…"}</p>
+          {error && (
+            <>
+              <button
+                className="primary"
+                onClick={() => setRetry((r) => r + 1)}
+              >
+                Try again
+              </button>
+              <button className="textbtn" onClick={leave}>
+                Sign out
+              </button>
+            </>
+          )}
+        </div>
+      </main>
+    );
+  const person = data.members.find((m) => m.id === focus) || mine;
+  const logs = data.logs
+    .filter((l) => l.member_id === person.id)
+    .sort(
+      (a, b) =>
+        b.day.localeCompare(a.day) || Number(!!b.title) - Number(!!a.title),
+    );
+  const solves = total(logs),
+    xp = solves * 10,
+    level = Math.floor(xp / 100) + 1;
+  const week = monday(day);
+  const weekly = standings(data.members, data.logs, week);
+  const board = standings(
+    data.members,
+    data.logs,
+    period === "Week" ? week : period === "Month" ? monthStart(day) : "",
+  );
+  const weekGroup = total(data.logs.filter((l) => l.day >= week));
+  const groupTarget = 30;
+  const own = person.id === me;
+  async function saveProfile(fields) {
+    const { data: member, error } = await db
+      .from("members")
+      .update(fields)
+      .eq("id", me)
+      .select("*")
+      .single();
+    if (error) throw error;
+    setData((current) =>
+      current
+        ? {
+            ...current,
+            members: current.members.map((item) =>
+              item.id === me ? member : item,
+            ),
+          }
+        : current,
+    );
+  }
+  async function describe(entry, source) {
+    const detail = {
+      ...entry,
+      title: entry.title.trim(),
+      url: entry.url.trim().replace(/[/]$/, ""),
+      member_id: me,
+      day: source.day,
+      count: 1,
+    };
+    if (!detail.title && !detail.url)
+      throw new Error("Enter a problem name or URL.");
+    if (
+      detail.url &&
+      data.logs.some((l) => l.member_id === me && l.url === detail.url)
+    )
+      throw new Error("You already logged this problem.");
+    const { error } = await db.rpc("describe_solve", {
+      source_id: source.id,
+      new_id: detail.id,
+      problem_name: detail.title,
+      problem_url: detail.url,
+      problem_topic: detail.topic,
+      problem_difficulty: detail.difficulty,
+    });
+    if (error) throw error;
+    setRetry((n) => n + 1);
+  }
+  async function persist(entry, remove = false) {
+    const existing = data.logs.find((r) => r.id === entry.id);
+    if (existing && existing.member_id !== me)
+      throw new Error("Only the author can edit a log.");
+    const record = {
+      ...entry,
+      member_id: me,
+      url: entry.url.trim().replace(/[/]$/, ""),
+      title: entry.title.trim(),
+    };
+    if (
+      !remove &&
+      record.url &&
+      data.logs.some(
+        (l) => l.member_id === me && l.id !== record.id && l.url === record.url,
+      )
+    )
+      throw new Error("You already logged this problem.");
+    const { id, member_id, ...fields } = record;
+    const res = remove
+      ? await db.from("logs").delete().eq("id", id).select("id").single()
+      : existing
+        ? await db
+            .from("logs")
+            .update(fields)
+            .eq("id", id)
+            .select("id")
+            .single()
+        : await db.from("logs").insert(record);
+    if (res.error) throw res.error;
+    const next = {
+      ...data,
+      logs: [
+        ...data.logs.filter((l) => l.id !== entry.id),
+        ...(remove ? [] : [record]),
+      ],
+    };
+    setData(next);
+  }
+  const publicView = tab === "Overview" || tab === "Member profile";
+  function history(limit, brief = false) {
+    const rows = logs.slice(0, limit);
+    return (
+      <section className="panel">
+        <div className="panelhead">
+          <h2>
+            <BookOpen /> {brief ? "Recent practice" : "Practice entries"}
+          </h2>
+          {brief && own && (
+            <button className="textbtn" onClick={() => nav("Practice log")}>
+              View log <ChevronRight size={14} />
+            </button>
+          )}
+        </div>
+        {!rows.length && (
+          <p className="empty">
+            Practice entries will appear here after the first solve.
+          </p>
+        )}
+        {rows.map((l) => (
+          <div className="history" key={l.id}>
+            <span className="codeicon">
+              <Code2 size={18} />
+            </span>
+            <div className="history-details">
+              <strong>
+                {l.title ||
+                  l.count + " problem" + (l.count === 1 ? "" : "s") + " solved"}
+              </strong>
+              <small>
+                {l.day}
+                {l.topic ? " · " + l.topic : ""}
+                {l.url && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <a href={l.url} rel="noreferrer" target="_blank">
+                      Problem link
+                    </a>
+                  </>
+                )}
+              </small>
+              {own && !l.title && !l.url && (
+                <button
+                  className="textbtn name-solve"
+                  onClick={() => setEditor({ source: l })}
+                >
+                  Name a solve
+                </button>
+              )}
+            </div>
+            <span className="history-difficulty">
+              {l.difficulty && (
+                <em className={"pill " + l.difficulty}>{l.difficulty}</em>
+              )}
+            </span>
+            {own && (
+              <div className="history-actions">
+                <button className="textbtn" onClick={() => setEditor(l)}>
+                  Edit
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </section>
+    );
+  }
+  return (
+    <div className="shell">
+      <aside>
+        <Logo />
+        <div className="sidebody">
+          <div className="navgroup">WORKSPACE</div>
+          <nav>
+            {tabs.map(([name, Icon]) => (
+              <button
+                className={
+                  (tab === name ? "selected " : "") +
+                  (name === "My profile" ? "profile-nav" : "")
+                }
+                key={name}
+                onClick={() => nav(name)}
+              >
+                <Icon size={18} />
+                {name}
+              </button>
+            ))}
+          </nav>
+          <div className="sidebottom">
+            <div className="partylogo">
+              <Users size={17} />
+            </div>
+            <div>
+              <strong>Study party</strong>
+              <small>{data.members.length} members</small>
+            </div>
+          </div>
+        </div>
+      </aside>
+      <main className="workspace">
+        <header>
+          <div className="breadcrumb">
+            Workspace <ChevronRight size={13} /> <b>{tab}</b>
+          </div>
+          <div className="account">
+            <Link
+              className="profile-button"
+              aria-label="My profile"
+              title="My profile"
+              href="/?section=My%20profile"
+            >
+              <Avatar name={mine.name} />
+            </Link>
+            <button className="iconbtn" aria-label="Sign out" onClick={leave}>
+              <LogOut size={16} />
+            </button>
+          </div>
+        </header>
+        <div className="content">
+          {error && <p role="alert">{error}</p>}
+          <div className="heading">
+            <div>
+              <div className="date">
+                <CalendarDays size={14} />
+                {new Date(day + "T12:00Z").toLocaleDateString("en-US", {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                  timeZone: "UTC",
+                })}
+              </div>
+              <h1>
+                {tab === "Overview"
+                  ? "Study dashboard"
+                  : tab === "Member profile"
+                    ? person.name
+                    : tab}
+              </h1>
+            </div>
+            {tab !== "My profile" && (
+              <button className="primary" onClick={() => setEditor({})}>
+                <Plus size={18} /> Log practice
+              </button>
+            )}
+          </div>
+          {tab === "My profile" && (
+            <ProfileSettings key={mine.id} member={mine} onSave={saveProfile} />
+          )}
+          {tab === "Member profile" && person.leetcode_url && (
+            <p className="member-link">
+              <a href={person.leetcode_url} target="_blank" rel="noreferrer">
+                View {person.name}'s LeetCode profile
+              </a>
+            </p>
+          )}
+          {publicView && (
+            <>
+              <section className="hero">
+                <Scenery />
+                <div className="heroin">
+                  <div className="eyebrow">
+                    <Sparkles size={14} /> PLAYER PROGRESS
+                  </div>
+                  <h2>
+                    {own
+                      ? "Your level"
+                      : person.name.split(" ")[0] + "’s level"}{" "}
+                    <span>{String(level).padStart(2, "0")}</span>
+                  </h2>
+                  <div className="xplabel">
+                    <span>
+                      <Zap size={14} />
+                      {xp.toLocaleString()} XP
+                    </span>
+                    <span>
+                      {100 - (xp % 100)} XP to level {level + 1}
+                    </span>
+                  </div>
+                  <div className="track">
+                    <i style={{ width: (xp % 100) + "%" }} />
+                  </div>
+                </div>
+              </section>
+              <div className="stats">
+                {[
+                  [Braces, "Problems solved", solves, "All time", "violet"],
+                  [Flame, "Current streak", streak(logs, day), "days", "peach"],
+                  [
+                    Trophy,
+                    "Weekly rank",
+                    "#" + weekly.find((m) => m.id === person.id)?.rank,
+                    "in your party",
+                    "gold",
+                  ],
+                  [
+                    Target,
+                    "Weekly solves",
+                    total(logs.filter((l) => l.day >= week)),
+                    "this week",
+                    "mint",
+                  ],
+                ].map(([Icon, label, n, unit, color]) => (
+                  <section className="stat" key={label}>
+                    <span className={"statIcon " + color}>
+                      <Icon size={19} />
+                    </span>
+                    <p>{label}</p>
+                    <strong>{n}</strong>
+                    <small>{unit}</small>
+                  </section>
+                ))}
+              </div>
+              <div className="grid">
+                <Chart
+                  day={day}
+                  logs={logs}
+                  compareLogs={
+                    own ? null : data.logs.filter((l) => l.member_id === me)
+                  }
+                />
+                <section className="panel">
+                  <div className="panelhead">
+                    <h2>
+                      <Trophy /> Party leaderboard
+                    </h2>
+                  </div>
+                  <div className="boardlabels">
+                    <span>This week</span>
+                    <span>Solves</span>
+                  </div>
+                  <Board compact list={weekly} me={me} onPick={profile} />
+                </section>
+              </div>
+              <div className="grid">
+                {history(4, true)}
+                <section className="panel quest">
+                  <div className="panelhead">
+                    <h2>
+                      <Target /> Weekly party quest
+                    </h2>
+                  </div>
+                  <p>Solve {groupTarget} problems together</p>
+                  <strong>
+                    {weekGroup} <small>/ {groupTarget} solves</small>
+                  </strong>
+                  <progress max={groupTarget} value={weekGroup} />
+                  <small>
+                    {weekGroup >= groupTarget
+                      ? "Quest completed"
+                      : "Group progress since Monday"}
+                  </small>
+                </section>
+              </div>
+            </>
+          )}
+          {tab === "Practice log" && history(logs.length || 1)}
+          {tab === "Leaderboard" && (
+            <section className="panel">
+              <div className="panelhead">
+                <h2>
+                  <Medal /> Party standings
+                </h2>
+                <select
+                  aria-label="Leaderboard period"
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value)}
+                >
+                  {["Week", "Month", "All time"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="boardlabels">
+                <span>Rank / Member</span>
+                <span>Solves</span>
+              </div>
+              <Board list={board} me={me} onPick={profile} />
+            </section>
+          )}
+        </div>
+      </main>
+      {editor && (
+        <div className="overlay">
+          <LogEditor
+            row={editor.id ? editor : null}
+            source={editor.source}
+            day={day}
+            onClose={() => setEditor(null)}
+            onSave={(entry) =>
+              editor.source ? describe(entry, editor.source) : persist(entry)
+            }
+            onDelete={(entry) => persist(entry, true)}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
