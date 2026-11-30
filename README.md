@@ -30,7 +30,9 @@ Open the URL Next.js prints. With both Supabase settings empty, the app opens a 
 
 ## Deploy to Vercel
 
-Import the repository into Vercel. Set the root directory to the folder containing this package.json (AlgoParty if importing the parent repository). Choose Next.js and set the two public environment variables for the intended environments before building. Deploy and use the resulting HTTPS origin as your production Auth Site URL. Redeploy after changing either variable. No additional app service is required.
+Import the AlgoParty repository into Vercel, use the repository root, and choose Next.js. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for Production before building. Deploy and set the resulting HTTPS origin as the Site URL under Supabase Authentication → URL Configuration. Add any other intended sign-in origins to the allowed redirects. Redeploy after changing either environment variable.
+
+Before inviting the group, sign up with one allowlisted email on the deployed site, follow the confirmation link back to that origin, log a solve, sign out, and sign back in. Verify the same solve appears in the member's practice history and leaderboard total.
 
 ## How progress is counted
 

@@ -1,0 +1,329 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  Activity,
+  BookOpen,
+  ChevronRight,
+  Crown,
+  Plus,
+  Trophy,
+  X,
+} from "lucide-react";
+import { shift, total } from "../lib/stats.mjs";
+export function Avatar({ name, index = 0 }) {
+  return (
+    <span className={"avatar tone" + (index % 5)}>
+      {name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((s) => s[0])
+        .join("")
+        .toUpperCase()}
+    </span>
+  );
+}
+export function Chart({ logs, day, compareLogs }) {
+  const [days, setDays] = useState(7);
+  const [compare, setCompare] = useState(false);
+  const showOther = compare && !!compareLogs;
+  const data = Array.from({ length: days }, (_, i) => {
+    const date = shift(day, i - days + 1);
+    return {
+      date,
+      n: total(logs.filter((l) => l.day === date)),
+      other: showOther ? total(compareLogs.filter((l) => l.day === date)) : 0,
+    };
+  });
+  const max = Math.max(
+    4,
+    Math.ceil(Math.max(...data.map((d) => Math.max(d.n, d.other))) / 4) * 4,
+  );
+  const x = (i) => 40 + (i * 510) / (days - 1),
+    y = (n) => 134 - (n / max) * 112;
+  const points = data.map((d, i) => x(i) + "," + y(d.n)).join(" ");
+  return (
+    <section className="panel chart">
+      <div className="panelhead">
+        <h2>
+          <Activity /> Solve activity
+        </h2>
+        <select
+          aria-label="Activity date range"
+          value={days}
+          onChange={(e) => setDays(+e.target.value)}
+        >
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
+      </div>
+      <div className="legend">
+        <i /> Problems solved{" "}
+        {compareLogs && (
+          <button
+            className="textbtn"
+            aria-pressed={compare}
+            onClick={() => setCompare(!compare)}
+          >
+            {compare ? "Hide my solves" : "Compare with me"}
+          </button>
+        )}
+        {showOther && <span className="comparelegend">My solves</span>}
+      </div>
+      <svg
+        role="img"
+        aria-label={
+          "Daily solved counts: " +
+          data.map((d) => d.date + " " + d.n).join(", ")
+        }
+        viewBox="0 0 575 165"
+      >
+        <defs>
+          <linearGradient id="fill" x2="0" y2="1">
+            <stop stopColor="#9272e7" stopOpacity=".32" />
+            <stop offset="1" stopColor="#9272e7" stopOpacity=".03" />
+          </linearGradient>
+        </defs>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <g key={i}>
+            <line
+              x1="40"
+              x2="550"
+              y1={y((max * i) / 4)}
+              y2={y((max * i) / 4)}
+              stroke="#dedde6"
+              strokeDasharray="3 5"
+            />
+            <text x="22" y={y((max * i) / 4) + 4} textAnchor="end">
+              {(max * i) / 4}
+            </text>
+          </g>
+        ))}
+        <polygon points={"40,134 " + points + " 550,134"} fill="url(#fill)" />
+        <polyline
+          points={points}
+          fill="none"
+          stroke="#8662d5"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+        {showOther && (
+          <polyline
+            fill="none"
+            stroke="#24836e"
+            strokeDasharray="5 3"
+            strokeWidth="2"
+            points={data.map((d, i) => x(i) + "," + y(d.other)).join(" ")}
+          />
+        )}
+        {data.map((d, i) => (
+          <g key={d.date}>
+            <circle
+              cx={x(i)}
+              cy={y(d.n)}
+              r={days === 7 ? 4 : 2}
+              fill="#8462d3"
+              stroke="white"
+            >
+              <title>
+                {d.date} · {d.n} solved
+              </title>
+            </circle>
+            {(days === 7 || i % 5 === 0 || i === 29) && (
+              <text x={x(i)} y="156" textAnchor="middle">
+                {new Date(d.date + "T12:00Z").toLocaleDateString(
+                  "en-US",
+                  days === 7
+                    ? { weekday: "short", timeZone: "UTC" }
+                    : { day: "numeric", month: "short", timeZone: "UTC" },
+                )}
+              </text>
+            )}
+          </g>
+        ))}
+      </svg>
+    </section>
+  );
+}
+export function Board({ list, onPick, me, compact }) {
+  return (
+    <div className="board">
+      {list.slice(0, compact ? 5 : list.length).map((m, i) => (
+        <button key={m.id} className="memberrow" onClick={() => onPick(m.id)}>
+          <span className="rank">
+            {m.rank === 1 ? (
+              <Crown size={17} />
+            ) : (
+              String(m.rank).padStart(2, "0")
+            )}
+          </span>
+          <Avatar name={m.name} index={i} />
+          <span className="membername">
+            {m.name}
+            {m.id === me && <small>you</small>}
+          </span>
+          <b>{m.score}</b>
+          {!compact && <ChevronRight size={15} />}
+        </button>
+      ))}
+    </div>
+  );
+}
+export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+  const [entry, setEntry] = useState(
+    row || {
+      id: crypto.randomUUID(),
+      day: source?.day || day,
+      count: 1,
+      title: "",
+      url: "",
+      topic: "",
+      difficulty: "",
+    },
+  );
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [confirm, setConfirm] = useState(false);
+  const set = (key, value) => setEntry((prev) => ({ ...prev, [key]: value }));
+  async function run(action) {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+      onClose();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="edit-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => onSave({ ...entry, count: Number(entry.count) }));
+        }}
+      >
+        <div className="panelhead">
+          <h2 id="edit-title">
+            {source
+              ? "Name a logged solve"
+              : row
+                ? "Edit practice"
+                : "Log practice"}
+          </h2>
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label="Close"
+            onClick={onClose}
+            disabled={busy}
+          >
+            <X />
+          </button>
+        </div>
+        <div className="two">
+          <label>
+            Date
+            <input
+              disabled={!!source}
+              autoFocus
+              type="date"
+              value={entry.day}
+              max={day}
+              required
+              onChange={(e) => set("day", e.target.value)}
+            />
+          </label>
+          <label>
+            Problems solved
+            <input
+              disabled={!!source}
+              type="number"
+              min="1"
+              max={entry.url || entry.title ? 1 : 500}
+              required
+              value={entry.count}
+              onChange={(e) => set("count", e.target.value)}
+            />
+          </label>
+        </div>
+        {Number(entry.count) === 1 && (
+          <>
+            <label>
+              Problem name (optional)
+              <input
+                value={entry.title}
+                maxLength={160}
+                onChange={(e) => set("title", e.target.value)}
+              />
+            </label>
+            <label>
+              Problem URL (optional)
+              <input
+                type="url"
+                pattern="https?://.+"
+                value={entry.url}
+                onChange={(e) => set("url", e.target.value)}
+              />
+            </label>
+          </>
+        )}
+        <div className="two">
+          <label>
+            Topic
+            <input
+              placeholder="e.g. Arrays"
+              value={entry.topic}
+              maxLength={60}
+              onChange={(e) => set("topic", e.target.value)}
+            />
+          </label>
+          <label>
+            Difficulty
+            <select
+              value={entry.difficulty}
+              onChange={(e) => set("difficulty", e.target.value)}
+            >
+              {["", "Easy", "Medium", "Hard"].map((v) => (
+                <option value={v} key={v}>
+                  {v || "Unspecified"}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <div className="actions">
+          {row && (
+            <button
+              className="danger"
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                confirm ? run(() => onDelete(row)) : setConfirm(true)
+              }
+            >
+              {confirm ? "Confirm delete" : "Delete entry"}
+            </button>
+          )}
+          <button className="primary" disabled={busy}>
+            {busy ? "Saving…" : "Save progress"}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
