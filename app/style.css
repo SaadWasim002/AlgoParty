@@ -241,6 +241,34 @@ nav button.selected svg {
 .member-link a {
   color: var(--violet);
 }
+.heading-title,
+.section-title h1 {
+  min-width: 0;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title h1 {
+  overflow-wrap: anywhere;
+}
+.leetcode-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.leetcode-link:hover {
+  background: #ffedcc;
+}
+.leetcode-link img {
+  flex-shrink: 0;
+}
 .content {
   max-width: 1510px;
   margin: auto;

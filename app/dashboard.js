@@ -311,9 +311,10 @@ export default function Dashboard({ initialSection = "Overview" }) {
       </main>
     );
   if (session === null) return <Auth />;
-  const mine = data && data.me === me && data.day === day
-    ? data.members.find((m) => m.id === me)
-    : null;
+  const mine =
+    data && data.me === me && data.day === day
+      ? data.members.find((m) => m.id === me)
+      : null;
   if (!data || !mine)
     return (
       <main className="gate">
@@ -385,7 +386,10 @@ export default function Dashboard({ initialSection = "Overview" }) {
     if (error) throw error;
     updateDashboard((current) => ({
       ...current,
-      targets: [...current.targets.filter((item) => item.member_id !== me), target],
+      targets: [
+        ...current.targets.filter((item) => item.member_id !== me),
+        target,
+      ],
     }));
   }
   async function checkDailyTarget(slot, solveId, completed) {
@@ -413,7 +417,7 @@ export default function Dashboard({ initialSection = "Overview" }) {
     if (error) throw error;
     updateDashboard((current) => ({
       ...current,
-      members: current.members.map((item) => item.id === me ? member : item),
+      members: current.members.map((item) => (item.id === me ? member : item)),
     }));
   }
   async function describe(entry, source) {
@@ -465,13 +469,12 @@ export default function Dashboard({ initialSection = "Overview" }) {
     const res = remove
       ? await db.from("logs").delete().eq("id", id).select("id").single()
       : existing
-        ? await db
+        ? await db.from("logs").update(fields).eq("id", id).select().single()
+        : await db
             .from("logs")
-            .update(fields)
-            .eq("id", id)
+            .insert({ id, member_id, ...fields })
             .select()
-            .single()
-        : await db.from("logs").insert({ id, member_id, ...fields }).select().single();
+            .single();
     if (res.error) throw res.error;
     updateLog(id, remove ? null : res.data);
   }
@@ -598,7 +601,7 @@ export default function Dashboard({ initialSection = "Overview" }) {
         <div className="content">
           {error && <p role="alert">{error}</p>}
           <div className="heading">
-            <div>
+            <div className="heading-title">
               <div className="date">
                 <CalendarDays size={14} />
                 {new Date(day + "T12:00Z").toLocaleDateString("en-US", {
@@ -608,13 +611,36 @@ export default function Dashboard({ initialSection = "Overview" }) {
                   timeZone: "UTC",
                 })}
               </div>
-              <h1>
-                {tab === "Overview"
-                  ? "Study dashboard"
-                  : tab === "Member profile"
-                    ? person.name
-                    : tab}
-              </h1>
+              <div className="section-title">
+                <h1>
+                  {tab === "Overview"
+                    ? "Study dashboard"
+                    : tab === "Member profile"
+                      ? person.name
+                      : tab}
+                </h1>
+                {tab === "Member profile" && person.leetcode_url && (
+                  <a
+                    className="leetcode-link"
+                    href={person.leetcode_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={
+                      "Open " +
+                      person.name +
+                      "'s LeetCode profile (opens in a new tab)"
+                    }
+                  >
+                    <img
+                      src="/brands/leetcode.svg"
+                      width="22"
+                      height="22"
+                      alt=""
+                      aria-hidden="true"
+                    />
+                  </a>
+                )}
+              </div>
             </div>
             {tab !== "My profile" && (
               <button className="primary" onClick={() => setEditor({})}>
@@ -625,15 +651,10 @@ export default function Dashboard({ initialSection = "Overview" }) {
           {tab === "My profile" && (
             <ProfileSettings key={mine.id} member={mine} onSave={saveProfile} />
           )}
-          {tab === "Member profile" && person.leetcode_url && (
-            <p className="member-link">
-              <a href={person.leetcode_url} target="_blank" rel="noreferrer">
-                View {person.name}'s LeetCode profile
-              </a>
-            </p>
-          )}
           {tab === "Member profile" && person.neetcode_username && (
-            <p className="member-link">NeetCode username · {person.neetcode_username}</p>
+            <p className="member-link">
+              NeetCode username · {person.neetcode_username}
+            </p>
           )}
           {tab === "Overview" && (
             <DailyTargets
