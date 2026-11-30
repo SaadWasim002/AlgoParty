@@ -678,6 +678,36 @@ label select {
 .danger {
   margin-right: auto;
 }
+.delete-confirmation::backdrop {
+  background: #221c3299;
+}
+.delete-confirmation h2 {
+  font-size: 21px;
+}
+.delete-confirmation p {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 14px 0 22px;
+  overflow-wrap: anywhere;
+}
+.secondary,
+.destructive {
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.secondary {
+  border: 1px solid var(--border);
+  background: white;
+}
+.destructive {
+  border: 1px solid #a1313e;
+  background: #b63b49;
+  color: white;
+}
+.destructive:hover {
+  background: #9b2e3b;
+}
 .empty {
   padding: 15px 0;
 }

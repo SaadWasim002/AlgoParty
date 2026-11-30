@@ -169,6 +169,72 @@ export function Board({ list, onPick, me, compact }) {
     </div>
   );
 }
+function DeleteConfirmation({ row, onCancel, onConfirm, onDeleted }) {
+  const dialog = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+
+  async function confirmDelete() {
+    setBusy(true);
+    setError("");
+    try {
+      await onConfirm();
+      onDeleted();
+    } catch (error) {
+      setError(error.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      role="alertdialog"
+      className="delete-confirmation"
+      aria-labelledby="delete-title"
+      aria-describedby="delete-description"
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!busy) onCancel();
+      }}
+    >
+      <h2 id="delete-title">Delete practice entry?</h2>
+      <p id="delete-description">
+        Delete{" "}
+        {row.title
+          ? "“" + row.title + "”"
+          : row.count + " logged solve" + (row.count === 1 ? "" : "s")}{" "}
+        from {row.day}? This will update your totals, XP, and leaderboard score.
+        This action cannot be undone.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <div className="actions">
+        <button
+          className="secondary"
+          type="button"
+          autoFocus
+          disabled={busy}
+          onClick={onCancel}
+        >
+          Cancel
+        </button>
+        <button
+          className="destructive"
+          type="button"
+          disabled={busy}
+          onClick={confirmDelete}
+        >
+          {busy ? "Deleting…" : "Delete entry"}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
   const dialog = useRef(null);
   useEffect(() => {
@@ -312,11 +378,9 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
               className="danger"
               type="button"
               disabled={busy}
-              onClick={() =>
-                confirm ? run(() => onDelete(row)) : setConfirm(true)
-              }
+              onClick={() => setConfirm(true)}
             >
-              {confirm ? "Confirm delete" : "Delete entry"}
+              Delete entry
             </button>
           )}
           <button className="primary" disabled={busy}>
@@ -324,6 +388,14 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
           </button>
         </div>
       </form>
+      {confirm && (
+        <DeleteConfirmation
+          row={row}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() => onDelete(row)}
+          onDeleted={onClose}
+        />
+      )}
     </dialog>
   );
 }
