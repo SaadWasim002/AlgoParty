@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -27,6 +27,7 @@ import { today, monday, standings, streak, total } from "../lib/stats.mjs";
 import { Avatar, Board, Chart, LogEditor } from "./widgets";
 import Scenery from "./scenery";
 import ProfileSettings from "./profile";
+import DailyTargets from "./daily-targets";
 const tabs = [
   ["Overview", LayoutDashboard],
   ["Practice log", BookOpen],
@@ -214,6 +215,8 @@ export default function Dashboard({ initialSection = "Overview" }) {
     [period, setPeriod] = useState("Week"),
     [editor, setEditor] = useState(null);
   const me = session?.user.id;
+  const localRevision = useRef(0);
+  const refreshDashboard = useRef(null);
   useEffect(() => {
     setTab(initialSection);
     setFocus("");
@@ -241,6 +244,7 @@ export default function Dashboard({ initialSection = "Overview" }) {
     async function sync() {
       if (fetching) return;
       fetching = true;
+      const revision = localRevision.current;
       try {
         if (!joined) {
           const { error } = await db.rpc("join_party", {
@@ -252,24 +256,28 @@ export default function Dashboard({ initialSection = "Overview" }) {
           if (error) throw error;
           joined = true;
         }
-        const [members, logs] = await Promise.all([
+        const [members, logs, targets] = await Promise.all([
           allRows("members"),
           allRows("logs"),
+          allRows("daily_targets", { day, order: "member_id" }),
         ]);
-        if (active) {
-          setData({ members, logs });
+        if (active && revision === localRevision.current) {
+          setData({ me, day, members, logs, targets });
           setError("");
         }
       } catch (e) {
         if (active) setError(e.message);
       } finally {
         fetching = false;
+        if (active && revision !== localRevision.current) void sync();
       }
     }
     sync();
+    refreshDashboard.current = sync;
     window.addEventListener("focus", sync);
     return () => {
       active = false;
+      refreshDashboard.current = null;
       window.removeEventListener("focus", sync);
     };
   }, [me, day, retry]);
@@ -303,7 +311,9 @@ export default function Dashboard({ initialSection = "Overview" }) {
       </main>
     );
   if (session === null) return <Auth />;
-  const mine = data?.members.find((m) => m.id === me);
+  const mine = data && data.me === me && data.day === day
+    ? data.members.find((m) => m.id === me)
+    : null;
   if (!data || !mine)
     return (
       <main className="gate">
@@ -353,6 +363,46 @@ export default function Dashboard({ initialSection = "Overview" }) {
   const weekGroup = total(data.logs.filter((l) => l.day >= week));
   const groupTarget = 30;
   const own = person.id === me;
+  function updateDashboard(update) {
+    localRevision.current++;
+    setData((current) =>
+      current?.me === me && current.day === day ? update(current) : current,
+    );
+  }
+  function updateLog(id, record) {
+    updateDashboard((current) => ({
+      ...current,
+      logs: [
+        ...current.logs.filter((log) => log.id !== id),
+        ...(record ? [record] : []),
+      ],
+    }));
+  }
+  async function saveDailyTarget(goal) {
+    const { data: target, error } = await db
+      .rpc("save_daily_target", { target_day: day, goal })
+      .single();
+    if (error) throw error;
+    updateDashboard((current) => ({
+      ...current,
+      targets: [...current.targets.filter((item) => item.member_id !== me), target],
+    }));
+  }
+  async function checkDailyTarget(slot, solveId, completed) {
+    const { data: log, error } = await db
+      .rpc("set_daily_target_check", {
+        target_day: day,
+        slot,
+        solve_id: solveId,
+        completed,
+      })
+      .single();
+    if (error) {
+      void refreshDashboard.current?.();
+      throw error;
+    }
+    updateLog(log.id, completed ? log : null);
+  }
   async function saveProfile(fields) {
     const { data: member, error } = await db
       .from("members")
@@ -361,16 +411,10 @@ export default function Dashboard({ initialSection = "Overview" }) {
       .select("*")
       .single();
     if (error) throw error;
-    setData((current) =>
-      current
-        ? {
-            ...current,
-            members: current.members.map((item) =>
-              item.id === me ? member : item,
-            ),
-          }
-        : current,
-    );
+    updateDashboard((current) => ({
+      ...current,
+      members: current.members.map((item) => item.id === me ? member : item),
+    }));
   }
   async function describe(entry, source) {
     const detail = {
@@ -417,7 +461,7 @@ export default function Dashboard({ initialSection = "Overview" }) {
       )
     )
       throw new Error("You already logged this problem.");
-    const { id, member_id, ...fields } = record;
+    const { id, member_id, daily_target_slot, ...fields } = record;
     const res = remove
       ? await db.from("logs").delete().eq("id", id).select("id").single()
       : existing
@@ -425,18 +469,11 @@ export default function Dashboard({ initialSection = "Overview" }) {
             .from("logs")
             .update(fields)
             .eq("id", id)
-            .select("id")
+            .select()
             .single()
-        : await db.from("logs").insert(record);
+        : await db.from("logs").insert({ id, member_id, ...fields }).select().single();
     if (res.error) throw res.error;
-    const next = {
-      ...data,
-      logs: [
-        ...data.logs.filter((l) => l.id !== entry.id),
-        ...(remove ? [] : [record]),
-      ],
-    };
-    setData(next);
+    updateLog(id, remove ? null : res.data);
   }
   const publicView = tab === "Overview" || tab === "Member profile";
   function history(limit, brief = false) {
@@ -594,6 +631,20 @@ export default function Dashboard({ initialSection = "Overview" }) {
                 View {person.name}'s LeetCode profile
               </a>
             </p>
+          )}
+          {tab === "Member profile" && person.neetcode_username && (
+            <p className="member-link">NeetCode username · {person.neetcode_username}</p>
+          )}
+          {tab === "Overview" && (
+            <DailyTargets
+              key={me + day}
+              members={data.members}
+              logs={data.logs.filter((log) => log.day === day)}
+              targets={data.targets}
+              me={me}
+              onSave={saveDailyTarget}
+              onCheck={checkDailyTarget}
+            />
           )}
           {publicView && (
             <>

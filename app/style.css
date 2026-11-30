@@ -1008,3 +1008,85 @@ label select {
     gap: 8px;
   }
 }
+
+.daily-target-heading {
+  flex-wrap: wrap;
+}
+
+.daily-target-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.daily-target-form label {
+  margin: 16px 0 6px;
+}
+
+.daily-target-form > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily-target-form input {
+  width: 72px;
+}
+
+.daily-target-count {
+  margin-top: 16px;
+  font-weight: 650;
+}
+
+.daily-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.daily-checklist input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--violet);
+  cursor: pointer;
+}
+
+.daily-checklist input:disabled {
+  cursor: default;
+}
+
+.daily-target-error {
+  margin-top: 10px;
+}
+
+.party-target-list {
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+
+.party-target-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+.party-target-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.party-target-list li span:first-child {
+  overflow-wrap: anywhere;
+}
+
+.party-target-list li span:last-child {
+  color: var(--muted);
+  white-space: nowrap;
+}

@@ -5,6 +5,7 @@ import { normalizeLeetcodeUrl } from "../lib/profile.mjs";
 export default function ProfileSettings({ member, onSave }) {
   const [name, setName] = useState(member.name);
   const [link, setLink] = useState(member.leetcode_url || "");
+  const [username, setUsername] = useState(member.neetcode_username || "");
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -14,8 +15,11 @@ export default function ProfileSettings({ member, onSave }) {
     if (busy) return;
     const fields = {};
     const displayName = name.trim();
+    const neetcodeUsername = username.trim();
     if (!displayName || displayName.length > 40)
       fields.name = "Enter a display name between 1 and 40 characters.";
+    if (!/^[A-Za-z0-9_.-]{0,80}$/.test(neetcodeUsername))
+      fields.username = "Use up to 80 letters, numbers, underscores, periods, or hyphens.";
     let leetcodeUrl = "";
     try {
       leetcodeUrl = normalizeLeetcodeUrl(link);
@@ -27,9 +31,14 @@ export default function ProfileSettings({ member, onSave }) {
     if (Object.keys(fields).length) return;
     setBusy(true);
     try {
-      await onSave({ name: displayName, leetcode_url: leetcodeUrl });
+      await onSave({
+        name: displayName,
+        leetcode_url: leetcodeUrl,
+        neetcode_username: neetcodeUsername,
+      });
       setName(displayName);
       setLink(leetcodeUrl);
+      setUsername(neetcodeUsername);
       setNotice({ type: "success", text: "Your profile has been updated." });
     } catch {
       setNotice({
@@ -44,7 +53,7 @@ export default function ProfileSettings({ member, onSave }) {
   return (
     <section className="panel profile-settings">
       <h2>Profile details</h2>
-      <p>Your name and LeetCode link are visible to your study group.</p>
+      <p>Your profile details are visible to your study group.</p>
       <form onSubmit={submit} noValidate aria-busy={busy}>
         <label>
           Display name
@@ -85,6 +94,24 @@ export default function ProfileSettings({ member, onSave }) {
           )}
         </label>
         <p id="profile-link-help">Clear the link and save to remove it.</p>
+        <label>
+          NeetCode username (optional)
+          <input
+            value={username}
+            maxLength={80}
+            disabled={busy}
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={(event) => setUsername(event.target.value)}
+            aria-invalid={!!errors.username}
+            aria-describedby={errors.username ? "neetcode-username-error" : undefined}
+          />
+          {errors.username && (
+            <span className="field-error" id="neetcode-username-error">
+              {errors.username}
+            </span>
+          )}
+        </label>
         {notice && (
           <p
             className={"auth-notice " + notice.type}

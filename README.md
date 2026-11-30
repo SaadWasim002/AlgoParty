@@ -48,6 +48,12 @@ Quick-log several solves or save one named problem with an optional link, topic,
 
 Weekly standings reset Monday in Asia/Kolkata. Equal counts share a rank. Each solve earns 10 XP, and every 100 XP gains a level. Profiles show individual activity and offer a friend comparison. The weekly quest counts 30 solves across the party. Daily streaks allow the current day to be completed until midnight.
 
+Set today's target on **Overview**. Every party member can see the target and progress. Checking a box logs one solve, and existing practice entries also count toward the target. A new target can be set each day at midnight in Asia/Kolkata.
+
+Save an optional NeetCode username in **My profile** to share it with the party. **Open NeetCode Practice** opens NeetCode in a new tab, where you can use your NeetCode account.
+
+For an existing database, apply `supabase/migrations/20261130150000_add_daily_targets_and_neetcode.sql` before deploying these changes.
+
 ## Checks
 
 The animated fire streak emoji is from [Microsoft Fluent Emoji Animated](https://github.com/microsoft/fluentui-emoji-animated), under the MIT license included in `public/emoji/LICENSE.txt`. A still frame is used for inactive streaks and reduced-motion preferences.

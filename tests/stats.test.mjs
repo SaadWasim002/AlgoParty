@@ -1,6 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { monday, shift, standings, streak } from "../lib/stats.mjs";
+import { dailyChecklist, monday, shift, standings, streak } from "../lib/stats.mjs";
+
+test("daily checklists count bulk logs and preserve the identity of undoable solves", () => {
+  const logs = [{ count: 2 }, { id: "checked-solve", count: 1, daily_target_slot: 3 }];
+  assert.deepEqual(dailyChecklist(logs, 4), {
+    solved: 3,
+    slots: [
+      { checked: true },
+      { checked: true },
+      { checked: true, solveId: "checked-solve" },
+      { checked: false },
+    ],
+  });
+  assert.deepEqual(dailyChecklist(logs, 1), {
+    solved: 3,
+    slots: [{ checked: true }],
+  });
+  assert.deepEqual(dailyChecklist(logs, 4).slots, dailyChecklist(logs.toReversed(), 4).slots);
+  assert.deepEqual(dailyChecklist(logs.slice(0, 1), 4).slots.slice(2), [
+    { checked: false },
+    { checked: false },
+  ]);
+});
 
 test("week boundaries include Sunday in the prior Monday week", () => {
   assert.equal(monday("2026-11-29"), "2026-11-23");
