@@ -6,14 +6,7 @@ import { dailyChecklist } from "../lib/stats.mjs";
 
 const neetcodePractice = "https://neetcode.io/practice/practice";
 
-export default function DailyTargets({
-  members,
-  logs,
-  targets,
-  me,
-  onSave,
-  onCheck,
-}) {
+export default function DailyTargets({ logs, targets, me, onSave, onCheck }) {
   const myTarget = targets.find(
     (target) => target.member_id === me,
   )?.target_count;
@@ -22,12 +15,13 @@ export default function DailyTargets({
     myTarget,
   );
   const [draft, setDraft] = useState(null);
+  const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [showParty, setShowParty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const saving = useRef(false);
   const pendingIds = useRef(new Map());
+  const disclosureButton = useRef(null);
   const editButton = useRef(null);
   const targetInput = draft ?? myTarget ?? "";
 
@@ -54,11 +48,26 @@ export default function DailyTargets({
     });
   }
 
-  function closeEditor() {
+  function resetEditor() {
     setDraft(null);
     setEditing(false);
     setError("");
-    editButton.current?.focus();
+  }
+
+  function closeEditor() {
+    resetEditor();
+    (editButton.current ?? disclosureButton.current)?.focus();
+  }
+
+  function toggleChecklist() {
+    if (busy) return;
+    setExpanded(!expanded);
+    if (expanded) {
+      resetEditor();
+      disclosureButton.current?.focus();
+    } else if (!myTarget) {
+      setEditing(true);
+    }
   }
 
   function toggle(slot, previousId, completed) {
@@ -77,17 +86,12 @@ export default function DailyTargets({
   }
 
   return (
-    <div className="grid daily-targets">
-      <section
-        className="panel daily-target-panel"
-        aria-labelledby="daily-target-title"
-      >
-        <div className="panelhead">
+    <section className="panel" aria-labelledby="daily-target-title">
+      <div className="progress-row">
+        <div className="progress-label panelhead">
           <h2 id="daily-target-title">
-            <Target /> Your daily target
+            <Target /> Today’s target
           </h2>
-        </div>
-        <div className="daily-target-summary">
           <p aria-live="polite">
             <strong>
               {solved}
@@ -95,6 +99,40 @@ export default function DailyTargets({
             </strong>{" "}
             solved today
           </p>
+        </div>
+        {myTarget && (
+          <progress
+            className="progress-meter"
+            aria-label="Daily target progress"
+            max={myTarget}
+            value={Math.min(solved, myTarget)}
+          />
+        )}
+        <button
+          type="button"
+          ref={disclosureButton}
+          className="textbtn checklist-toggle"
+          aria-expanded={expanded}
+          aria-controls="daily-target-details"
+          aria-disabled={busy || undefined}
+          onClick={toggleChecklist}
+        >
+          {expanded
+            ? myTarget
+              ? "Hide checklist"
+              : "Close"
+            : myTarget
+              ? "Show checklist"
+              : "Set target"}
+          <ChevronDown size={15} aria-hidden="true" />
+        </button>
+      </div>
+      <div
+        id="daily-target-details"
+        className="daily-target-details"
+        hidden={!expanded}
+      >
+        {myTarget && (
           <button
             type="button"
             ref={editButton}
@@ -108,16 +146,8 @@ export default function DailyTargets({
               else setEditing(true);
             }}
           >
-            {myTarget ? "Edit target" : "Set target"}
+            Edit target
           </button>
-        </div>
-        {myTarget && (
-          <progress
-            className="daily-target-progress"
-            aria-label="Daily target progress"
-            max={myTarget}
-            value={Math.min(solved, myTarget)}
-          />
         )}
         <div id="daily-target-form" hidden={!editing}>
           {editing && (
@@ -146,7 +176,7 @@ export default function DailyTargets({
                 <button
                   type="button"
                   className="textbtn"
-                  onClick={closeEditor}
+                  onClick={myTarget ? closeEditor : toggleChecklist}
                   disabled={busy}
                 >
                   Cancel
@@ -193,57 +223,49 @@ export default function DailyTargets({
         >
           Open NeetCode Practice <ExternalLink size={14} aria-hidden="true" />
         </a>
-      </section>
-      <section
-        className="panel party-target-panel"
-        aria-labelledby="party-target-title"
-      >
-        <div className="panelhead">
-          <h2 id="party-target-title">
+      </div>
+    </section>
+  );
+}
+
+export function PartyDailyTargets({ members, logs, targets, me }) {
+  return (
+    <details className="panel party-target-panel">
+      <summary className="panelhead">
+        <h2>
+          <span>
             <Users /> Party daily targets
-          </h2>
-          <button
-            type="button"
-            className="textbtn party-target-toggle"
-            aria-expanded={showParty}
-            aria-controls="party-target-list"
-            aria-label={
-              showParty
-                ? "Hide party daily targets"
-                : "Show party daily targets"
-            }
-            onClick={() => setShowParty((expanded) => !expanded)}
-          >
-            <ChevronDown size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <ul
-          id="party-target-list"
-          className={"party-target-list" + (showParty ? " expanded" : "")}
-        >
-          {members.map((member) => {
-            const target = targets.find(
-              (item) => item.member_id === member.id,
-            )?.target_count;
-            const solved = logs.reduce(
-              (count, log) =>
-                count + (log.member_id === member.id ? log.count : 0),
-              0,
-            );
-            return (
-              <li key={member.id}>
-                <span>
-                  {member.name}
-                  {member.id === me ? " (you)" : ""}
-                </span>
-                <span>
-                  {target ? `${solved} of ${target} solved` : "No target set"}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    </div>
+          </span>
+          <ChevronDown
+            className="party-target-chevron"
+            size={18}
+            aria-hidden="true"
+          />
+        </h2>
+      </summary>
+      <ul className="party-target-list">
+        {members.map((member) => {
+          const target = targets.find(
+            (item) => item.member_id === member.id,
+          )?.target_count;
+          const solved = logs.reduce(
+            (count, log) =>
+              count + (log.member_id === member.id ? log.count : 0),
+            0,
+          );
+          return (
+            <li key={member.id}>
+              <span>
+                {member.name}
+                {member.id === me ? " (you)" : ""}
+              </span>
+              <span>
+                {target ? `${solved} of ${target} solved` : "No target set"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }

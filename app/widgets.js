@@ -228,19 +228,19 @@ export function DifficultyChart({ logs, solved }) {
   );
 }
 
-export function Board({ list, onPick, me, compact }) {
+export function Board({ list, onPick, me }) {
   return (
     <>
       <div className="boardlabels">
-        <span>{compact ? "This week" : "Rank / Member"}</span>
+        <span>Rank / Member</span>
         <span className="board-metrics">
           <span className="streak-column">Streak</span>
           <span className="solve-count">Solves</span>
-          {!compact && <span className="board-chevron" aria-hidden="true" />}
+          <span className="board-chevron" aria-hidden="true" />
         </span>
       </div>
       <div className="board">
-        {list.slice(0, compact ? 5 : list.length).map((m, i) => (
+        {list.map((m, i) => (
           <button key={m.id} className="memberrow" onClick={() => onPick(m.id)}>
             <span className="rank">
               {m.rank === 1 ? (
@@ -285,7 +285,7 @@ export function Board({ list, onPick, me, compact }) {
                 </span>
               </span>
               <b className="solve-count">{m.score}</b>
-              {!compact && <ChevronRight className="board-chevron" size={15} />}
+              <ChevronRight className="board-chevron" size={15} />
             </span>
           </button>
         ))}

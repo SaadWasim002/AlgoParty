@@ -33,6 +33,7 @@ button:disabled {
 }
 button:focus-visible,
 a:focus-visible,
+summary:focus-visible,
 select:focus-visible,
 input:focus-visible {
   outline: 3px solid #9b77df;
@@ -411,11 +412,14 @@ nav button.selected svg {
   background: #c69bf8;
   height: 100%;
 }
+.dashboard-stack {
+  display: grid;
+  gap: 16px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 15px;
-  margin: 17px 0;
+  gap: 16px;
 }
 .stat,
 .panel,
@@ -428,6 +432,19 @@ nav button.selected svg {
 .stat {
   padding: 17px 18px;
   position: relative;
+}
+.stat-link {
+  color: inherit;
+  text-decoration: none;
+}
+.stat-link:hover {
+  background: #faf7fe;
+  border-color: #c8b5e4;
+}
+.stat-link p {
+  color: #7550a2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .stat p {
   font-size: 14px;
@@ -470,11 +487,10 @@ nav button.selected svg {
   background: #dff1e9;
   color: #398468;
 }
-.grid {
+.chart-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr);
   gap: 16px;
-  margin: 16px 0;
 }
 .panel {
   padding: 19px 20px;
@@ -593,15 +609,6 @@ nav button.selected svg {
   .difficulty-legend {
     width: 100%;
   }
-}
-.practice-and-party,
-.daily-targets {
-  align-items: start;
-}
-.party-panels {
-  display: grid;
-  min-width: 0;
-  gap: 16px;
 }
 .boardlabels {
   margin: 17px 0 5px;
@@ -746,6 +753,12 @@ nav button.selected svg {
   gap: 3px;
   padding: 5px;
 }
+a.textbtn {
+  text-decoration: none;
+}
+a.textbtn:hover {
+  text-decoration: underline;
+}
 .iconbtn {
   display: grid;
   place-items: center;
@@ -759,7 +772,7 @@ nav button.selected svg {
   border-top: 1px solid #eeecf1;
   padding: 12px 0;
 }
-.history:first-of-type {
+.panelhead + .history {
   margin-top: 10px;
 }
 .history-details {
@@ -793,8 +806,7 @@ nav button.selected svg {
   font-size: 14px;
   font-weight: 600;
 }
-.history small,
-.quest small {
+.history small {
   font-size: 12px;
   margin-top: 3px;
 }
@@ -816,21 +828,10 @@ nav button.selected svg {
   background: #fbefd8;
   color: #855b15;
 }
-.quest p,
 .empty {
   color: var(--muted);
   font-size: 14px;
   margin: 18px 0 10px;
-}
-.quest strong {
-  font-size: 23px;
-}
-.quest progress {
-  width: 100%;
-  display: block;
-  accent-color: #8566bf;
-  height: 9px;
-  margin: 10px 0;
 }
 .gate,
 .overlay {
@@ -990,9 +991,6 @@ label select {
   aside {
     width: 175px;
   }
-  .stats {
-    gap: 9px;
-  }
   .stat {
     padding: 14px;
   }
@@ -1003,7 +1001,7 @@ label select {
   .panel {
     padding: 15px;
   }
-  .grid {
+  .chart-grid {
     grid-template-columns: minmax(0, 1.35fr) minmax(215px, 1fr);
   }
 }
@@ -1046,7 +1044,7 @@ label select {
   .workspace header {
     height: 47px;
   }
-  .grid {
+  .chart-grid {
     grid-template-columns: minmax(0, 1.25fr) minmax(205px, 1fr);
   }
   .content {
@@ -1092,11 +1090,11 @@ label select {
   .logo svg {
     width: 20px;
   }
-  .grid {
-    grid-template-columns: 1fr;
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .stats {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .stat {
     display: grid;
@@ -1192,27 +1190,51 @@ label select {
   font-weight: 600;
 }
 
-.daily-target-summary {
-  display: flex;
+.progress-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 16px;
+}
+.progress-label {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.progress-label svg {
+  flex-shrink: 0;
+}
+.progress-label p {
   font-size: 14px;
   color: var(--muted);
 }
-.daily-target-summary strong {
+.progress-label strong {
   color: var(--ink);
-  font-size: 16px;
+}
+.checklist-toggle {
+  grid-column: 3;
+  min-height: 36px;
+  white-space: nowrap;
+}
+.checklist-toggle:hover,
+.target-edit:hover {
+  text-decoration: underline;
+}
+.checklist-toggle[aria-expanded="true"] svg,
+.party-target-panel[open] .party-target-chevron {
+  transform: rotate(180deg);
+}
+.daily-target-details {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 8px;
 }
 .target-edit {
   min-height: 36px;
 }
-.daily-target-progress {
+.progress-meter {
   display: block;
   width: 100%;
   height: 8px;
-  margin: 2px 0 0;
   appearance: none;
   border: 0;
   border-radius: 999px;
@@ -1220,13 +1242,13 @@ label select {
   background: #eee8f5;
   color: var(--violet);
 }
-.daily-target-progress::-webkit-progress-bar {
+.progress-meter::-webkit-progress-bar {
   background: #eee8f5;
 }
-.daily-target-progress::-webkit-progress-value {
+.progress-meter::-webkit-progress-value {
   background: var(--violet);
 }
-.daily-target-progress::-moz-progress-bar {
+.progress-meter::-moz-progress-bar {
   background: var(--violet);
 }
 
@@ -1301,8 +1323,22 @@ label select {
   color: #a32942;
   font-size: 14px;
 }
-.party-target-toggle {
+.party-target-panel summary {
+  cursor: pointer;
+  min-height: 24px;
+  list-style: none;
+}
+.party-target-panel summary::-webkit-details-marker {
   display: none;
+}
+.party-target-panel summary h2 {
+  width: 100%;
+  justify-content: space-between;
+}
+.party-target-panel summary h2 span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .party-target-list {
@@ -1333,17 +1369,21 @@ label select {
 }
 
 @media (max-width: 610px) {
-  .party-target-toggle {
-    display: inline-flex;
-    justify-content: center;
-    width: 36px;
-    min-height: 36px;
+  .progress-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 10px;
   }
-  .party-target-toggle[aria-expanded="true"] svg {
-    transform: rotate(180deg);
+  .progress-label {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
   }
-  .party-target-list:not(.expanded) {
-    display: none;
+  .checklist-toggle {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .progress-meter {
+    grid-column: 1 / -1;
   }
   .daily-target-form .primary {
     padding-inline: 10px;

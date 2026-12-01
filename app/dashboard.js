@@ -27,7 +27,7 @@ import { today, monday, standings, streak, total } from "../lib/stats.mjs";
 import { Avatar, Board, Chart, DifficultyChart, LogEditor } from "./widgets";
 import Scenery from "./scenery";
 import ProfileSettings from "./profile";
-import DailyTargets from "./daily-targets";
+import DailyTargets, { PartyDailyTargets } from "./daily-targets";
 const tabs = [
   ["Overview", LayoutDashboard],
   ["Practice log", BookOpen],
@@ -482,9 +482,9 @@ export default function Dashboard({ section, memberId }) {
             <BookOpen /> {brief ? "Recent practice" : "Practice entries"}
           </h2>
           {brief && own && (
-            <button className="textbtn" onClick={() => nav("Practice log")}>
+            <Link className="textbtn" href="/?section=Practice%20log">
               View log <ChevronRight size={14} />
-            </button>
+            </Link>
           )}
         </div>
         {!rows.length && (
@@ -660,7 +660,7 @@ export default function Dashboard({ section, memberId }) {
             </p>
           )}
           {publicView && (
-            <>
+            <div className="dashboard-stack">
               <section className="hero">
                 <Scenery />
                 <div className="heroin">
@@ -697,6 +697,7 @@ export default function Dashboard({ section, memberId }) {
                     "#" + weekly.find((m) => m.id === person.id)?.rank,
                     "in your party",
                     "gold",
+                    "/?section=Leaderboard",
                   ],
                   [
                     Target,
@@ -705,18 +706,25 @@ export default function Dashboard({ section, memberId }) {
                     "this week",
                     "mint",
                   ],
-                ].map(([Icon, label, n, unit, color]) => (
-                  <section className="stat" key={label}>
-                    <span className={"statIcon " + color}>
-                      <Icon size={19} />
-                    </span>
-                    <p>{label}</p>
-                    <strong>{n}</strong>
-                    <small>{unit}</small>
-                  </section>
-                ))}
+                ].map(([Icon, label, n, unit, color, href]) => {
+                  const Card = href ? Link : "section";
+                  return (
+                    <Card
+                      className={href ? "stat stat-link" : "stat"}
+                      key={label}
+                      href={href}
+                    >
+                      <span className={"statIcon " + color}>
+                        <Icon size={19} />
+                      </span>
+                      <p>{label}</p>
+                      <strong>{n}</strong>
+                      <small>{unit}</small>
+                    </Card>
+                  );
+                })}
               </div>
-              <div className="grid">
+              <div className="chart-grid">
                 <Chart
                   day={day}
                   logs={logs}
@@ -729,7 +737,6 @@ export default function Dashboard({ section, memberId }) {
               {tab === "Overview" && (
                 <DailyTargets
                   key={me + day}
-                  members={data.members}
                   logs={data.logs.filter((log) => log.day === day)}
                   targets={data.targets}
                   me={me}
@@ -737,57 +744,59 @@ export default function Dashboard({ section, memberId }) {
                   onCheck={checkDailyTarget}
                 />
               )}
-              <div className="grid practice-and-party">
-                {history(4, true)}
-                <div className="party-panels">
-                  <section className="panel">
-                    <div className="panelhead">
-                      <h2>
-                        <Trophy /> Party leaderboard
-                      </h2>
-                    </div>
-                    <Board compact list={weekly} me={me} onPick={profile} />
-                  </section>
-                  <section className="panel quest">
-                    <div className="panelhead">
-                      <h2>
-                        <Target /> Weekly party quest
-                      </h2>
-                    </div>
-                    <p>Solve {groupTarget} problems together</p>
-                    <strong>
-                      {weekGroup} <small>/ {groupTarget} solves</small>
-                    </strong>
-                    <progress max={groupTarget} value={weekGroup} />
-                    <small>
-                      {weekGroup >= groupTarget
-                        ? "Quest completed"
-                        : "Group progress since Monday"}
-                    </small>
-                  </section>
-                </div>
-              </div>
-            </>
+              {history(tab === "Overview" ? 3 : 4, true)}
+            </div>
           )}
           {tab === "Practice log" && history(logs.length || 1)}
           {tab === "Leaderboard" && (
-            <section className="panel">
-              <div className="panelhead">
-                <h2>
-                  <Medal /> Party standings
-                </h2>
-                <select
-                  aria-label="Leaderboard period"
-                  value={period}
-                  onChange={(e) => setPeriod(e.target.value)}
-                >
-                  {["Week", "Month", "All time"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </div>
-              <Board list={board} me={me} onPick={profile} />
-            </section>
+            <div className="dashboard-stack">
+              <section className="panel">
+                <div className="panelhead">
+                  <h2>
+                    <Medal /> Party standings
+                  </h2>
+                  <select
+                    aria-label="Leaderboard period"
+                    value={period}
+                    onChange={(e) => setPeriod(e.target.value)}
+                  >
+                    {["Week", "Month", "All time"].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </div>
+                <Board list={board} me={me} onPick={profile} />
+              </section>
+              <section
+                className="panel progress-row"
+                aria-labelledby="weekly-quest-title"
+              >
+                <div className="progress-label panelhead">
+                  <h2 id="weekly-quest-title">
+                    <Target /> Weekly party quest
+                  </h2>
+                  <p>
+                    <strong>
+                      {weekGroup} of {groupTarget}
+                    </strong>{" "}
+                    solves
+                    {weekGroup >= groupTarget && " · Quest complete"}
+                  </p>
+                </div>
+                <progress
+                  className="progress-meter"
+                  aria-label="Weekly party quest progress"
+                  max={groupTarget}
+                  value={Math.min(weekGroup, groupTarget)}
+                />
+              </section>
+              <PartyDailyTargets
+                members={data.members}
+                logs={data.logs.filter((log) => log.day === day)}
+                targets={data.targets}
+                me={me}
+              />
+            </div>
           )}
         </div>
       </main>
