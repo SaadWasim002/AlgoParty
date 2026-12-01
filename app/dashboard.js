@@ -732,21 +732,7 @@ export default function Dashboard({ section, memberId }) {
                     own ? null : data.logs.filter((l) => l.member_id === me)
                   }
                 />
-                <DifficultyChart logs={logs} solved={solves} />
-              </div>
-              {tab === "Overview" && (
-                <DailyTargets
-                  key={me + day}
-                  logs={data.logs.filter((log) => log.day === day)}
-                  targets={data.targets}
-                  me={me}
-                  onSave={saveDailyTarget}
-                  onCheck={checkDailyTarget}
-                />
-              )}
-              {tab === "Overview" ? (
-                <div className="dashboard-columns">
-                  {history(3, true)}
+                {tab === "Overview" ? (
                   <section
                     className="panel"
                     aria-labelledby="overview-leaderboard-title"
@@ -761,7 +747,25 @@ export default function Dashboard({ section, memberId }) {
                     </div>
                     <Board list={weekly.slice(0, 5)} me={me} onPick={profile} />
                   </section>
-                </div>
+                ) : (
+                  <DifficultyChart logs={logs} solved={solves} />
+                )}
+              </div>
+              {tab === "Overview" ? (
+                <>
+                  <DailyTargets
+                    key={me + day}
+                    logs={data.logs.filter((log) => log.day === day)}
+                    targets={data.targets}
+                    me={me}
+                    onSave={saveDailyTarget}
+                    onCheck={checkDailyTarget}
+                  />
+                  <div className="dashboard-columns">
+                    {history(3, true)}
+                    <DifficultyChart logs={logs} solved={solves} />
+                  </div>
+                </>
               ) : (
                 history(4, true)
               )}

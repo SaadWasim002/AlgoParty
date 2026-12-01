@@ -499,6 +499,9 @@ nav button.selected svg {
 .panelhead {
   gap: 10px;
 }
+.dashboard-columns > .panel > .panelhead {
+  min-height: 44px;
+}
 .panelhead h2 {
   font-size: 17px;
   letter-spacing: -0.55px;
