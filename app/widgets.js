@@ -5,11 +5,19 @@ import {
   BookOpen,
   ChevronRight,
   Crown,
+  PieChart,
   Plus,
   Trophy,
   X,
 } from "lucide-react";
-import { shift, total } from "../lib/stats.mjs";
+import { difficultyTotals, shift, total } from "../lib/stats.mjs";
+
+const difficultyColors = {
+  Easy: "#438e75",
+  Medium: "#c38a2c",
+  Hard: "#bb5270",
+  Unspecified: "#9e94ad",
+};
 
 const DSA_TOPICS = [
   "Arrays",
@@ -168,6 +176,58 @@ export function Chart({ logs, day, compareLogs }) {
     </section>
   );
 }
+export function DifficultyChart({ logs, solved }) {
+  const counts = Object.entries(difficultyTotals(logs));
+  let cumulative = 0;
+  const segments = counts
+    .filter(([, count]) => count > 0)
+    .map(([label, count]) => {
+      const start = (cumulative / solved) * 100;
+      cumulative += count;
+      return `${difficultyColors[label]} ${start}% ${(cumulative / solved) * 100}%`;
+    });
+  return (
+    <section
+      className="panel difficulty-panel"
+      aria-labelledby="difficulty-title"
+    >
+      <div className="panelhead">
+        <h2 id="difficulty-title">
+          <PieChart /> Solves by difficulty
+        </h2>
+      </div>
+      <div className="difficulty-body">
+        <div
+          className="difficulty-ring"
+          style={
+            solved
+              ? { backgroundImage: `conic-gradient(${segments.join(", ")})` }
+              : undefined
+          }
+        >
+          <div className="difficulty-total">
+            <strong>{solved.toLocaleString()}</strong>
+            <small>All-time solves</small>
+          </div>
+        </div>
+        <ul className="difficulty-legend">
+          {counts.map(([label, count]) => (
+            <li key={label}>
+              <span
+                className="difficulty-swatch"
+                style={{ backgroundColor: difficultyColors[label] }}
+                aria-hidden="true"
+              />
+              <span>{label}</span>
+              <strong>{count.toLocaleString()}</strong>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function Board({ list, onPick, me, compact }) {
   return (
     <>

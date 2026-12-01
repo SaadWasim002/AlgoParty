@@ -1,6 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dailyChecklist, monday, shift, standings, streak } from "../lib/stats.mjs";
+import {
+  dailyChecklist,
+  difficultyTotals,
+  monday,
+  shift,
+  standings,
+  streak,
+} from "../lib/stats.mjs";
+
+test("difficulty totals count every solve in bulk and unclassified entries", () => {
+  assert.deepEqual(
+    difficultyTotals([
+      { difficulty: "Easy", count: 5 },
+      { difficulty: "Medium", count: 2 },
+      { difficulty: "Easy", count: 1 },
+      { difficulty: "", count: 4 },
+      { count: 1 },
+    ]),
+    { Easy: 6, Medium: 2, Hard: 0, Unspecified: 5 },
+  );
+});
 
 test("daily checklists count bulk logs and preserve the identity of undoable solves", () => {
   const logs = [{ count: 2 }, { id: "checked-solve", count: 1, daily_target_slot: 3 }];

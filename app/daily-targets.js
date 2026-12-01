@@ -1,22 +1,34 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ExternalLink, Target, Users } from "lucide-react";
+import { ChevronDown, ExternalLink, Target, Users } from "lucide-react";
 import { dailyChecklist } from "../lib/stats.mjs";
 
 const neetcodePractice = "https://neetcode.io/practice/practice";
 
-export default function DailyTargets({ members, logs, targets, me, onSave, onCheck }) {
-  const myTarget = targets.find((target) => target.member_id === me)?.target_count;
+export default function DailyTargets({
+  members,
+  logs,
+  targets,
+  me,
+  onSave,
+  onCheck,
+}) {
+  const myTarget = targets.find(
+    (target) => target.member_id === me,
+  )?.target_count;
   const { solved, slots } = dailyChecklist(
     logs.filter((log) => log.member_id === me),
     myTarget,
   );
   const [draft, setDraft] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [showParty, setShowParty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const saving = useRef(false);
   const pendingIds = useRef(new Map());
+  const editButton = useRef(null);
   const targetInput = draft ?? myTarget ?? "";
 
   async function run(action) {
@@ -38,13 +50,21 @@ export default function DailyTargets({ members, logs, targets, me, onSave, onChe
     event.preventDefault();
     run(async () => {
       await onSave(Number(targetInput));
-      setDraft(null);
+      closeEditor();
     });
+  }
+
+  function closeEditor() {
+    setDraft(null);
+    setEditing(false);
+    setError("");
+    editButton.current?.focus();
   }
 
   function toggle(slot, previousId, completed) {
     run(async () => {
-      const id = previousId ?? pendingIds.current.get(slot) ?? crypto.randomUUID();
+      const id =
+        previousId ?? pendingIds.current.get(slot) ?? crypto.randomUUID();
       if (completed) pendingIds.current.set(slot, id);
       try {
         await onCheck(slot, id, completed);
@@ -58,36 +78,89 @@ export default function DailyTargets({ members, logs, targets, me, onSave, onChe
 
   return (
     <div className="grid daily-targets">
-      <section className="panel">
-        <div className="panelhead daily-target-heading">
-          <h2><Target /> Your daily target</h2>
-          <a href={neetcodePractice} target="_blank" rel="noreferrer">
-            Open NeetCode Practice <ExternalLink size={14} aria-hidden="true" />
-          </a>
+      <section
+        className="panel daily-target-panel"
+        aria-labelledby="daily-target-title"
+      >
+        <div className="panelhead">
+          <h2 id="daily-target-title">
+            <Target /> Your daily target
+          </h2>
         </div>
-        <form className="daily-target-form" onSubmit={submit}>
-          <label htmlFor="daily-target-count">Questions to solve today</label>
-          <div>
-            <input
-              id="daily-target-count"
-              type="number"
-              min={1}
-              max={50}
-              required
-              value={targetInput}
-              disabled={busy}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <button className="primary" disabled={busy || Number(targetInput) === myTarget}>
-              {myTarget ? "Update target" : "Set target"}
-            </button>
-          </div>
-        </form>
-        <p className="daily-target-count" aria-live="polite">
-          {myTarget ? `${solved} of ${myTarget} solved` : `${solved} solved today`}
-        </p>
+        <div className="daily-target-summary">
+          <p aria-live="polite">
+            <strong>
+              {solved}
+              {myTarget ? ` of ${myTarget}` : ""}
+            </strong>{" "}
+            solved today
+          </p>
+          <button
+            type="button"
+            ref={editButton}
+            className="textbtn target-edit"
+            aria-expanded={editing}
+            aria-controls="daily-target-form"
+            aria-disabled={busy || undefined}
+            onClick={() => {
+              if (busy) return;
+              if (editing) closeEditor();
+              else setEditing(true);
+            }}
+          >
+            {myTarget ? "Edit target" : "Set target"}
+          </button>
+        </div>
         {myTarget && (
-          <div className="daily-checklist" role="group" aria-label="Today's solve checklist">
+          <progress
+            className="daily-target-progress"
+            aria-label="Daily target progress"
+            max={myTarget}
+            value={Math.min(solved, myTarget)}
+          />
+        )}
+        <div id="daily-target-form" hidden={!editing}>
+          {editing && (
+            <form className="daily-target-form" onSubmit={submit}>
+              <label htmlFor="daily-target-count">
+                Questions to solve today
+              </label>
+              <div>
+                <input
+                  id="daily-target-count"
+                  type="number"
+                  min={1}
+                  max={50}
+                  required
+                  autoFocus
+                  value={targetInput}
+                  disabled={busy}
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+                <button
+                  className="primary"
+                  disabled={busy || Number(targetInput) === myTarget}
+                >
+                  Save target
+                </button>
+                <button
+                  type="button"
+                  className="textbtn"
+                  onClick={closeEditor}
+                  disabled={busy}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+        {myTarget && (
+          <div
+            className="daily-checklist"
+            role="group"
+            aria-label="Today's solve checklist"
+          >
             {slots.map(({ solveId, checked }, index) => {
               const slot = index + 1;
               const fromPracticeLog = checked && !solveId;
@@ -99,29 +172,73 @@ export default function DailyTargets({ members, logs, targets, me, onSave, onChe
                   disabled={fromPracticeLog}
                   aria-disabled={busy || undefined}
                   aria-label={`Question ${slot}${fromPracticeLog ? " (from practice log)" : ""}`}
-                  onChange={(event) => toggle(slot, solveId, event.target.checked)}
+                  onChange={(event) =>
+                    toggle(slot, solveId, event.target.checked)
+                  }
                 />
               );
             })}
           </div>
         )}
-        {error && <p className="daily-target-error" role="alert">{error}</p>}
+        {error && (
+          <p className="daily-target-error" role="alert">
+            {error}
+          </p>
+        )}
+        <a
+          className="practice-link"
+          href={neetcodePractice}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open NeetCode Practice <ExternalLink size={14} aria-hidden="true" />
+        </a>
       </section>
-      <section className="panel">
+      <section
+        className="panel party-target-panel"
+        aria-labelledby="party-target-title"
+      >
         <div className="panelhead">
-          <h2><Users /> Party daily targets</h2>
+          <h2 id="party-target-title">
+            <Users /> Party daily targets
+          </h2>
+          <button
+            type="button"
+            className="textbtn party-target-toggle"
+            aria-expanded={showParty}
+            aria-controls="party-target-list"
+            aria-label={
+              showParty
+                ? "Hide party daily targets"
+                : "Show party daily targets"
+            }
+            onClick={() => setShowParty((expanded) => !expanded)}
+          >
+            <ChevronDown size={18} aria-hidden="true" />
+          </button>
         </div>
-        <ul className="party-target-list">
+        <ul
+          id="party-target-list"
+          className={"party-target-list" + (showParty ? " expanded" : "")}
+        >
           {members.map((member) => {
-            const target = targets.find((item) => item.member_id === member.id)?.target_count;
+            const target = targets.find(
+              (item) => item.member_id === member.id,
+            )?.target_count;
             const solved = logs.reduce(
-              (count, log) => count + (log.member_id === member.id ? log.count : 0),
+              (count, log) =>
+                count + (log.member_id === member.id ? log.count : 0),
               0,
             );
             return (
               <li key={member.id}>
-                <span>{member.name}{member.id === me ? " (you)" : ""}</span>
-                <span>{target ? `${solved} of ${target} solved` : "No target set"}</span>
+                <span>
+                  {member.name}
+                  {member.id === me ? " (you)" : ""}
+                </span>
+                <span>
+                  {target ? `${solved} of ${target} solved` : "No target set"}
+                </span>
               </li>
             );
           })}

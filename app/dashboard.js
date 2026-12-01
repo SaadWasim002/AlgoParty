@@ -24,7 +24,7 @@ import {
 import { db, allRows } from "../lib/client";
 import { authErrorMessage, signupFeedback } from "../lib/auth-feedback.mjs";
 import { today, monday, standings, streak, total } from "../lib/stats.mjs";
-import { Avatar, Board, Chart, LogEditor } from "./widgets";
+import { Avatar, Board, Chart, DifficultyChart, LogEditor } from "./widgets";
 import Scenery from "./scenery";
 import ProfileSettings from "./profile";
 import DailyTargets from "./daily-targets";
@@ -203,24 +203,18 @@ function Auth() {
     </main>
   );
 }
-export default function Dashboard({ initialSection = "Overview" }) {
+export default function Dashboard({ section, memberId }) {
   const router = useRouter();
   const [session, setSession] = useState(undefined),
     [data, setData] = useState(null),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0),
     [day, setDay] = useState("");
-  const [tab, setTab] = useState(initialSection),
-    [focus, setFocus] = useState(""),
-    [period, setPeriod] = useState("Week"),
+  const [period, setPeriod] = useState("Week"),
     [editor, setEditor] = useState(null);
   const me = session?.user.id;
   const localRevision = useRef(0);
   const refreshDashboard = useRef(null);
-  useEffect(() => {
-    setTab(initialSection);
-    setFocus("");
-  }, [initialSection]);
   useEffect(() => {
     setDay(today());
     const timer = setInterval(() => setDay(today()), 30000);
@@ -282,13 +276,10 @@ export default function Dashboard({ initialSection = "Overview" }) {
     };
   }, [me, day, retry]);
   function nav(dest) {
-    setTab(dest);
-    setFocus("");
     router.push("/?section=" + encodeURIComponent(dest));
   }
   function profile(id) {
-    setFocus(id);
-    setTab("Member profile");
+    router.push("/?section=Leaderboard&member=" + encodeURIComponent(id));
   }
   async function leave() {
     const { error } = await db.auth.signOut({ scope: "local" });
@@ -337,7 +328,10 @@ export default function Dashboard({ initialSection = "Overview" }) {
         </div>
       </main>
     );
-  const person = data.members.find((m) => m.id === focus) || mine;
+  const viewedMember = data.members.find((member) => member.id === memberId);
+  const tab = viewedMember ? "Member profile" : section;
+  const person = viewedMember || mine;
+  const pageTitle = viewedMember ? viewedMember.name : section;
   const logs = data.logs
     .filter((l) => l.member_id === person.id)
     .sort(
@@ -553,14 +547,15 @@ export default function Dashboard({ initialSection = "Overview" }) {
         <Logo />
         <div className="sidebody">
           <div className="navgroup">WORKSPACE</div>
-          <nav>
+          <nav aria-label="Main navigation">
             {tabs.map(([name, Icon]) => (
               <button
                 className={
-                  (tab === name ? "selected " : "") +
+                  (section === name ? "selected " : "") +
                   (name === "My profile" ? "profile-nav" : "")
                 }
                 key={name}
+                aria-current={tab === name ? "page" : undefined}
                 onClick={() => nav(name)}
               >
                 <Icon size={18} />
@@ -581,17 +576,31 @@ export default function Dashboard({ initialSection = "Overview" }) {
       </aside>
       <main className="workspace">
         <header>
-          <div className="breadcrumb">
-            Workspace <ChevronRight size={13} /> <b>{tab}</b>
-          </div>
+          <nav className="breadcrumb" aria-label="Breadcrumb">
+            <Link href="/?section=Overview">Workspace</Link>
+            <ChevronRight size={13} aria-hidden="true" />
+            {viewedMember && (
+              <>
+                <Link href="/?section=Leaderboard">Leaderboard</Link>
+                <ChevronRight size={13} aria-hidden="true" />
+              </>
+            )}
+            <span aria-current="page" title={pageTitle}>
+              {pageTitle}
+            </span>
+          </nav>
           <div className="account">
             <Link
               className="profile-button"
               aria-label="My profile"
               title="My profile"
               href="/?section=My%20profile"
+              aria-current={tab === "My profile" ? "page" : undefined}
             >
-              <Avatar name={mine.name} />
+              <span aria-hidden="true">
+                <Avatar name={mine.name} />
+              </span>
+              <span className="profile-button-label">My profile</span>
             </Link>
             <button className="iconbtn" aria-label="Sign out" onClick={leave}>
               <LogOut size={16} />
@@ -612,13 +621,7 @@ export default function Dashboard({ initialSection = "Overview" }) {
                 })}
               </div>
               <div className="section-title">
-                <h1>
-                  {tab === "Overview"
-                    ? "Study dashboard"
-                    : tab === "Member profile"
-                      ? person.name
-                      : tab}
-                </h1>
+                <h1>{pageTitle}</h1>
                 {tab === "Member profile" && person.leetcode_url && (
                   <a
                     className="leetcode-link"
@@ -655,17 +658,6 @@ export default function Dashboard({ initialSection = "Overview" }) {
             <p className="member-link">
               NeetCode username · {person.neetcode_username}
             </p>
-          )}
-          {tab === "Overview" && (
-            <DailyTargets
-              key={me + day}
-              members={data.members}
-              logs={data.logs.filter((log) => log.day === day)}
-              targets={data.targets}
-              me={me}
-              onSave={saveDailyTarget}
-              onCheck={checkDailyTarget}
-            />
           )}
           {publicView && (
             <>
@@ -732,34 +724,48 @@ export default function Dashboard({ initialSection = "Overview" }) {
                     own ? null : data.logs.filter((l) => l.member_id === me)
                   }
                 />
-                <section className="panel">
-                  <div className="panelhead">
-                    <h2>
-                      <Trophy /> Party leaderboard
-                    </h2>
-                  </div>
-                  <Board compact list={weekly} me={me} onPick={profile} />
-                </section>
+                <DifficultyChart logs={logs} solved={solves} />
               </div>
-              <div className="grid">
+              {tab === "Overview" && (
+                <DailyTargets
+                  key={me + day}
+                  members={data.members}
+                  logs={data.logs.filter((log) => log.day === day)}
+                  targets={data.targets}
+                  me={me}
+                  onSave={saveDailyTarget}
+                  onCheck={checkDailyTarget}
+                />
+              )}
+              <div className="grid practice-and-party">
                 {history(4, true)}
-                <section className="panel quest">
-                  <div className="panelhead">
-                    <h2>
-                      <Target /> Weekly party quest
-                    </h2>
-                  </div>
-                  <p>Solve {groupTarget} problems together</p>
-                  <strong>
-                    {weekGroup} <small>/ {groupTarget} solves</small>
-                  </strong>
-                  <progress max={groupTarget} value={weekGroup} />
-                  <small>
-                    {weekGroup >= groupTarget
-                      ? "Quest completed"
-                      : "Group progress since Monday"}
-                  </small>
-                </section>
+                <div className="party-panels">
+                  <section className="panel">
+                    <div className="panelhead">
+                      <h2>
+                        <Trophy /> Party leaderboard
+                      </h2>
+                    </div>
+                    <Board compact list={weekly} me={me} onPick={profile} />
+                  </section>
+                  <section className="panel quest">
+                    <div className="panelhead">
+                      <h2>
+                        <Target /> Weekly party quest
+                      </h2>
+                    </div>
+                    <p>Solve {groupTarget} problems together</p>
+                    <strong>
+                      {weekGroup} <small>/ {groupTarget} solves</small>
+                    </strong>
+                    <progress max={groupTarget} value={weekGroup} />
+                    <small>
+                      {weekGroup >= groupTarget
+                        ? "Quest completed"
+                        : "Group progress since Monday"}
+                    </small>
+                  </section>
+                </div>
               </div>
             </>
           )}
