@@ -33,6 +33,7 @@ import {
 } from "../lib/stats.mjs";
 import { Avatar, Board, Chart, DifficultyChart, LogEditor } from "./widgets";
 import ProgressBanner, { LevelUpNotice } from "./progress-banner";
+import { useLevelUpSound } from "./use-level-up-sound";
 import ProfileSettings from "./profile";
 import DailyTargets, { PartyDailyTargets } from "./daily-targets";
 const tabs = [
@@ -223,6 +224,7 @@ export default function Dashboard({ section, memberId }) {
   const localRevision = useRef(0);
   const refreshDashboard = useRef(null);
   const celebration = data?.celebration;
+  const prepareLevelUpSound = useLevelUpSound(celebration);
   useEffect(() => {
     if (!celebration) return;
     const timer = setTimeout(() => {
@@ -442,6 +444,7 @@ export default function Dashboard({ section, memberId }) {
     }));
   }
   async function checkDailyTarget(slot, solveId, completed) {
+    if (completed) prepareLevelUpSound();
     const { data: log, error } = await db
       .rpc("set_daily_target_check", {
         target_day: day,
@@ -485,6 +488,7 @@ export default function Dashboard({ section, memberId }) {
       data.logs.some((l) => l.member_id === me && l.url === detail.url)
     )
       throw new Error("You already logged this problem.");
+    prepareLevelUpSound();
     const { error } = await db.rpc("describe_solve", {
       source_id: source.id,
       new_id: detail.id,
@@ -521,6 +525,7 @@ export default function Dashboard({ section, memberId }) {
       )
     )
       throw new Error("You already logged this problem.");
+    if (!remove) prepareLevelUpSound();
     const { id, member_id, daily_target_slot, ...fields } = record;
     const res = remove
       ? await db.from("logs").delete().eq("id", id).select("id").single()
