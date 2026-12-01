@@ -46,13 +46,15 @@ Open My profile from the sidebar or the account avatar to change your display na
 
 Quick-log several solves or save one named problem with an optional link, topic, and difficulty. Use **Name a solve** on an unnamed entry to attach details to one solve without increasing the total. The database splits the entry atomically. Members can correct or delete their own entries. Linked problems can only be counted once per member for the same stored URL.
 
-Weekly standings reset Monday in Asia/Kolkata. Equal counts share a rank. Each solve earns 10 XP, and every 100 XP gains a level. Profiles show individual activity and offer a friend comparison. The weekly quest counts 30 solves across the party. Daily streaks allow the current day to be completed until midnight.
+Practice days start at 5:30 AM IST. Solves logged before that time default to the previous practice day. Streaks use this cutoff, and weekly standings reset on Monday at 5:30 AM IST. Equal counts share a rank. Each solve earns 10 XP, and every 100 XP gains a level. Profiles show individual activity and offer a friend comparison. The weekly quest counts 30 solves across the party.
 
-Set today's target on **Overview**. Every party member can see the target and progress. Checking a box logs one solve, and existing practice entries also count toward the target. A new target can be set each day at midnight in Asia/Kolkata.
+Set today's target on **Overview**. Every party member can see the target and progress. Checking a box logs one solve, and existing practice entries also count toward the target. A new target can be set each day at 5:30 AM IST.
 
 Save an optional NeetCode username in **My profile** to share it with the party. **Open NeetCode Practice** opens NeetCode in a new tab, where you can use your NeetCode account.
 
 For an existing database, apply `supabase/migrations/20261130150000_add_daily_targets_and_neetcode.sql` before deploying these changes.
+
+Apply `supabase/migrations/20261201175950_use_0530_ist_practice_day.sql` before deploying the 5:30 AM IST rollover to an existing database.
 
 ## Checks
 

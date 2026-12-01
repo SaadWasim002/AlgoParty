@@ -457,7 +457,7 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
               autoFocus
               type="date"
               value={entry.day}
-              max={day}
+              max={row && row.day > day ? row.day : day}
               required
               onChange={(e) => set("day", e.target.value)}
             />

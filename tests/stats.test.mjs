@@ -4,10 +4,23 @@ import {
   dailyChecklist,
   difficultyTotals,
   monday,
+  practiceDay,
   shift,
   standings,
   streak,
 } from "../lib/stats.mjs";
+
+test("the practice day changes at 5:30 AM IST", () => {
+  assert.equal(practiceDay(new Date("2026-12-02T00:00:00+05:30")), "2026-12-01");
+  assert.equal(practiceDay(new Date("2026-12-02T05:29:59.999+05:30")), "2026-12-01");
+  assert.equal(practiceDay(new Date("2026-12-02T05:30:00+05:30")), "2026-12-02");
+});
+
+test("a missed practice day breaks the streak at 5:30 AM IST", () => {
+  const logs = [{ day: "2026-11-30" }];
+  assert.equal(streak(logs, practiceDay(new Date("2026-12-02T05:29:59+05:30"))), 1);
+  assert.equal(streak(logs, practiceDay(new Date("2026-12-02T05:30:00+05:30"))), 0);
+});
 
 test("difficulty totals count every solve in bulk and unclassified entries", () => {
   assert.deepEqual(

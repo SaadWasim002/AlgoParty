@@ -117,10 +117,10 @@ grant update(target_count) on public.daily_targets to authenticated;
 create policy party_targets on public.daily_targets for select to authenticated
   using (public.is_member());
 create policy own_target_insert on public.daily_targets for insert to authenticated
-  with check (member_id = (select auth.uid()) and day = (now() at time zone 'Asia/Kolkata')::date);
+  with check (member_id = (select auth.uid()) and day = (select (now() at time zone 'UTC')::date));
 create policy own_target_update on public.daily_targets for update to authenticated
-  using (member_id = (select auth.uid()) and day = (now() at time zone 'Asia/Kolkata')::date)
-  with check (member_id = (select auth.uid()) and day = (now() at time zone 'Asia/Kolkata')::date);
+  using (member_id = (select auth.uid()) and day = (select (now() at time zone 'UTC')::date))
+  with check (member_id = (select auth.uid()) and day = (select (now() at time zone 'UTC')::date));
 
 alter table public.logs add column daily_target_slot integer
   check (daily_target_slot is null or (
@@ -164,7 +164,7 @@ declare
   goal integer;
   result public.logs;
 begin
-  if member is null or target_day is distinct from (now() at time zone 'Asia/Kolkata')::date then
+  if member is null or target_day is distinct from (now() at time zone 'UTC')::date then
     raise exception 'Only today''s checklist can be changed.';
   end if;
 

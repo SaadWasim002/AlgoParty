@@ -24,7 +24,7 @@ import {
 import { db, allRows } from "../lib/client";
 import { authErrorMessage, signupFeedback } from "../lib/auth-feedback.mjs";
 import { leetcodeProblemName } from "../lib/leetcode.mjs";
-import { today, monday, standings, streak, total } from "../lib/stats.mjs";
+import { monday, practiceDay, shift, standings, streak, total } from "../lib/stats.mjs";
 import { Avatar, Board, Chart, DifficultyChart, LogEditor } from "./widgets";
 import Scenery from "./scenery";
 import ProfileSettings from "./profile";
@@ -217,9 +217,21 @@ export default function Dashboard({ section, memberId }) {
   const localRevision = useRef(0);
   const refreshDashboard = useRef(null);
   useEffect(() => {
-    setDay(today());
-    const timer = setInterval(() => setDay(today()), 30000);
-    return () => clearInterval(timer);
+    let timer;
+    function refreshPracticeDay() {
+      clearTimeout(timer);
+      const now = new Date();
+      const currentDay = practiceDay(now);
+      const nextRollover = Date.parse(shift(currentDay, 1) + "T00:00:00Z");
+      setDay(currentDay);
+      timer = setTimeout(refreshPracticeDay, nextRollover - now.getTime());
+    }
+    refreshPracticeDay();
+    window.addEventListener("focus", refreshPracticeDay);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", refreshPracticeDay);
+    };
   }, []);
   useEffect(() => {
     if (!db) return;
