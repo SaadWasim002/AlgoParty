@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { difficultyTotals, shift, total } from "../lib/stats.mjs";
+import { entryXp } from "../lib/progression.mjs";
 import {
   leetcodeProblemName,
   MAX_PROBLEM_NAME_LENGTH,
@@ -386,6 +387,12 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
     Boolean(entry.topic) && !DSA_TOPICS.includes(entry.topic),
   );
   const [autoNamed, setAutoNamed] = useState(false);
+  const previousXp = row
+    ? entryXp(row)
+    : source
+      ? entryXp({ ...source, count: 1 })
+      : 0;
+  const xpChange = entryXp(entry) - previousXp;
   const set = (key, value) => setEntry((prev) => ({ ...prev, [key]: value }));
 
   function changeProblemUrl(url) {
@@ -559,6 +566,12 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
             >
               Delete entry
             </button>
+          )}
+          {xpChange !== 0 && (
+            <span className="entry-xp" aria-live="polite">
+              {xpChange > 0 ? "+" : "−"}
+              {Math.abs(xpChange).toLocaleString()} XP
+            </span>
           )}
           <button className="primary" disabled={busy}>
             {busy ? "Saving…" : "Save progress"}

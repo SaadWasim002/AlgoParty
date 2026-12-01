@@ -46,7 +46,9 @@ Open My profile from the sidebar or the account avatar to change your display na
 
 Quick-log several solves or save one named problem with an optional link, topic, and difficulty. Use **Name a solve** on an unnamed entry to attach details to one solve without increasing the total. The database splits the entry atomically. Members can correct or delete their own entries. Linked problems can only be counted once per member for the same stored URL.
 
-Practice days start at 5:30 AM IST. Solves logged before that time default to the previous practice day. Streaks use this cutoff, and weekly standings reset on Monday at 5:30 AM IST. Equal counts share a rank. Each solve earns 10 XP, and every 100 XP gains a level. Profiles show individual activity and offer a friend comparison. The weekly quest counts 30 solves across the party.
+Practice days start at 5:30 AM IST. Solves logged before that time default to the previous practice day. Streaks use this cutoff, and weekly standings reset on Monday at 5:30 AM IST. Equal counts share a rank. Profiles show individual activity and offer a friend comparison. The weekly quest counts 30 solves across the party.
+
+Easy and unspecified solves earn 10 XP each, Medium earns 15 XP, and Hard earns 30 XP. Level 2 takes 50 XP. Each subsequent level costs 10 XP more until the cost reaches 150 XP per level. Banner scenery changes every five levels and cycles through four themes.
 
 Set today's target on **Overview**. Every party member can see the target and progress. Checking a box logs one solve, and existing practice entries also count toward the target. A new target can be set each day at 5:30 AM IST.
 

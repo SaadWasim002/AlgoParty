@@ -14,19 +14,25 @@ import {
   LogOut,
   Medal,
   Plus,
-  Sparkles,
   Target,
   Trophy,
   Users,
   UserRound,
-  Zap,
 } from "lucide-react";
 import { db, allRows } from "../lib/client";
 import { authErrorMessage, signupFeedback } from "../lib/auth-feedback.mjs";
 import { leetcodeProblemName } from "../lib/leetcode.mjs";
-import { monday, practiceDay, shift, standings, streak, total } from "../lib/stats.mjs";
+import { progression, totalXp } from "../lib/progression.mjs";
+import {
+  monday,
+  practiceDay,
+  shift,
+  standings,
+  streak,
+  total,
+} from "../lib/stats.mjs";
 import { Avatar, Board, Chart, DifficultyChart, LogEditor } from "./widgets";
-import Scenery from "./scenery";
+import ProgressBanner, { LevelUpNotice } from "./progress-banner";
 import ProfileSettings from "./profile";
 import DailyTargets, { PartyDailyTargets } from "./daily-targets";
 const tabs = [
@@ -216,6 +222,18 @@ export default function Dashboard({ section, memberId }) {
   const me = session?.user.id;
   const localRevision = useRef(0);
   const refreshDashboard = useRef(null);
+  const celebration = data?.celebration;
+  useEffect(() => {
+    if (!celebration) return;
+    const timer = setTimeout(() => {
+      setData((current) =>
+        current?.celebration === celebration
+          ? { ...current, celebration: null }
+          : current,
+      );
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, [celebration]);
   useEffect(() => {
     let timer;
     function refreshPracticeDay() {
@@ -269,7 +287,17 @@ export default function Dashboard({ section, memberId }) {
           allRows("daily_targets", { day, order: "member_id" }),
         ]);
         if (active && revision === localRevision.current) {
-          setData({ me, day, members, logs, targets });
+          setData((current) => ({
+            me,
+            day,
+            members,
+            logs,
+            targets,
+            celebration:
+              current?.me === me && current.day === day
+                ? current.celebration
+                : null,
+          }));
           setError("");
         }
       } catch (e) {
@@ -351,9 +379,7 @@ export default function Dashboard({ section, memberId }) {
       (a, b) =>
         b.day.localeCompare(a.day) || Number(!!b.title) - Number(!!a.title),
     );
-  const solves = total(logs),
-    xp = solves * 10,
-    level = Math.floor(xp / 100) + 1;
+  const solves = total(logs);
   const week = monday(day);
   const membersWithStreaks = data.members.map((member) => ({
     ...member,
@@ -377,14 +403,30 @@ export default function Dashboard({ section, memberId }) {
       current?.me === me && current.day === day ? update(current) : current,
     );
   }
-  function updateLog(id, record) {
-    updateDashboard((current) => ({
-      ...current,
-      logs: [
-        ...current.logs.filter((log) => log.id !== id),
-        ...(record ? [record] : []),
-      ],
-    }));
+  function replaceLogs(ids, records) {
+    updateDashboard((current) => {
+      const nextLogs = [
+        ...current.logs.filter((log) => !ids.includes(log.id)),
+        ...records,
+      ];
+      const before = progression(
+        totalXp(current.logs.filter((log) => log.member_id === me)),
+      );
+      const after = progression(
+        totalXp(nextLogs.filter((log) => log.member_id === me)),
+      );
+      let celebration = current.celebration;
+      if (after.level > before.level) {
+        celebration = {
+          level: after.level,
+          theme: after.theme,
+          previousTheme: before.theme,
+        };
+      } else if (after.level < before.level) {
+        celebration = null;
+      }
+      return { ...current, logs: nextLogs, celebration };
+    });
   }
   async function saveDailyTarget(goal) {
     const { data: target, error } = await db
@@ -412,7 +454,7 @@ export default function Dashboard({ section, memberId }) {
       void refreshDashboard.current?.();
       throw error;
     }
-    updateLog(log.id, completed ? log : null);
+    replaceLogs([log.id], completed ? [log] : []);
   }
   async function saveProfile(fields) {
     const { data: member, error } = await db
@@ -452,7 +494,14 @@ export default function Dashboard({ section, memberId }) {
       problem_difficulty: detail.difficulty,
     });
     if (error) throw error;
-    setRetry((n) => n + 1);
+    // Naming one solve can update the source row or split it into two rows.
+    const ids = [source.id, detail.id];
+    const result = await db.from("logs").select("*").in("id", ids);
+    if (result.error) {
+      setRetry((n) => n + 1);
+      return;
+    }
+    replaceLogs(ids, result.data);
   }
   async function persist(entry, remove = false) {
     const existing = data.logs.find((r) => r.id === entry.id);
@@ -483,7 +532,7 @@ export default function Dashboard({ section, memberId }) {
             .select()
             .single();
     if (res.error) throw res.error;
-    updateLog(id, remove ? null : res.data);
+    replaceLogs([id], remove ? [] : [res.data]);
   }
   const publicView = tab === "Overview" || tab === "Member profile";
   function history(limit, brief = false) {
@@ -676,32 +725,13 @@ export default function Dashboard({ section, memberId }) {
           )}
           {publicView && (
             <div className="dashboard-stack">
-              <section className="hero">
-                <Scenery />
-                <div className="heroin">
-                  <div className="eyebrow">
-                    <Sparkles size={14} /> PLAYER PROGRESS
-                  </div>
-                  <h2>
-                    {own
-                      ? "Your level"
-                      : person.name.split(" ")[0] + "’s level"}{" "}
-                    <span>{String(level).padStart(2, "0")}</span>
-                  </h2>
-                  <div className="xplabel">
-                    <span>
-                      <Zap size={14} />
-                      {xp.toLocaleString()} XP
-                    </span>
-                    <span>
-                      {100 - (xp % 100)} XP to level {level + 1}
-                    </span>
-                  </div>
-                  <div className="track">
-                    <i style={{ width: (xp % 100) + "%" }} />
-                  </div>
-                </div>
-              </section>
+              <ProgressBanner
+                label={
+                  own ? "Your level" : person.name.split(" ")[0] + "’s level"
+                }
+                progress={progression(totalXp(logs))}
+                celebration={own ? celebration : null}
+              />
               <div className="stats">
                 {[
                   [Braces, "Problems solved", solves, "All time", "violet"],
@@ -839,6 +869,7 @@ export default function Dashboard({ section, memberId }) {
           )}
         </div>
       </main>
+      <LevelUpNotice celebration={celebration} />
       {editor && (
         <div className="overlay">
           <LogEditor
