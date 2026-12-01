@@ -11,6 +11,10 @@ import {
   X,
 } from "lucide-react";
 import { difficultyTotals, shift, total } from "../lib/stats.mjs";
+import {
+  leetcodeProblemName,
+  MAX_PROBLEM_NAME_LENGTH,
+} from "../lib/leetcode.mjs";
 
 const difficultyColors = {
   Easy: "#438e75",
@@ -381,7 +385,19 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
   const [customTopic, setCustomTopic] = useState(
     Boolean(entry.topic) && !DSA_TOPICS.includes(entry.topic),
   );
+  const [autoNamed, setAutoNamed] = useState(false);
   const set = (key, value) => setEntry((prev) => ({ ...prev, [key]: value }));
+
+  function changeProblemUrl(url) {
+    if (entry.title.trim() && !autoNamed) {
+      set("url", url);
+      return;
+    }
+    const title = leetcodeProblemName(url);
+    setEntry((previous) => ({ ...previous, url, title }));
+    setAutoNamed(Boolean(title));
+  }
+
   async function run(action) {
     setBusy(true);
     setError("");
@@ -465,8 +481,11 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
               Problem name (optional)
               <input
                 value={entry.title}
-                maxLength={160}
-                onChange={(e) => set("title", e.target.value)}
+                maxLength={MAX_PROBLEM_NAME_LENGTH}
+                onChange={(e) => {
+                  setAutoNamed(false);
+                  set("title", e.target.value);
+                }}
               />
             </label>
             <label>
@@ -475,7 +494,7 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
                 type="url"
                 pattern="https?://.+"
                 value={entry.url}
-                onChange={(e) => set("url", e.target.value)}
+                onChange={(e) => changeProblemUrl(e.target.value)}
               />
             </label>
           </>
