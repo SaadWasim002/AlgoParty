@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { db, allRows } from "../lib/client";
 import { authErrorMessage, signupFeedback } from "../lib/auth-feedback.mjs";
+import { leetcodeProblemName } from "../lib/leetcode.mjs";
 import { today, monday, standings, streak, total } from "../lib/stats.mjs";
 import { Avatar, Board, Chart, DifficultyChart, LogEditor } from "./widgets";
 import Scenery from "./scenery";
@@ -492,52 +493,54 @@ export default function Dashboard({ section, memberId }) {
             Practice entries will appear here after the first solve.
           </p>
         )}
-        {rows.map((l) => (
-          <div className="history" key={l.id}>
-            <span className="codeicon">
-              <Code2 size={18} />
-            </span>
-            <div className="history-details">
-              <strong>
-                {l.title ||
-                  l.count + " problem" + (l.count === 1 ? "" : "s") + " solved"}
-              </strong>
-              <small>
-                {l.day}
-                {l.topic ? " · " + l.topic : ""}
-                {l.url && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <a href={l.url} rel="noreferrer" target="_blank">
-                      Problem link
+        {rows.map((l) => {
+          const title =
+            l.title ||
+            (l.url && leetcodeProblemName(l.url)) ||
+            l.count + " problem" + (l.count === 1 ? "" : "s") + " solved";
+          return (
+            <div className="history" key={l.id}>
+              <span className="codeicon">
+                <Code2 size={18} />
+              </span>
+              <div className="history-details">
+                <strong>
+                  {l.url ? (
+                    <a href={l.url} rel="noopener noreferrer" target="_blank">
+                      {title}
                     </a>
-                  </>
+                  ) : (
+                    title
+                  )}
+                </strong>
+                <small>
+                  {l.day}
+                  {l.topic ? " · " + l.topic : ""}
+                </small>
+                {own && !l.title && !l.url && (
+                  <button
+                    className="textbtn name-solve"
+                    onClick={() => setEditor({ source: l })}
+                  >
+                    Name a solve
+                  </button>
                 )}
-              </small>
-              {own && !l.title && !l.url && (
-                <button
-                  className="textbtn name-solve"
-                  onClick={() => setEditor({ source: l })}
-                >
-                  Name a solve
-                </button>
+              </div>
+              <span className="history-difficulty">
+                {l.difficulty && (
+                  <em className={"pill " + l.difficulty}>{l.difficulty}</em>
+                )}
+              </span>
+              {own && (
+                <div className="history-actions">
+                  <button className="textbtn" onClick={() => setEditor(l)}>
+                    Edit
+                  </button>
+                </div>
               )}
             </div>
-            <span className="history-difficulty">
-              {l.difficulty && (
-                <em className={"pill " + l.difficulty}>{l.difficulty}</em>
-              )}
-            </span>
-            {own && (
-              <div className="history-actions">
-                <button className="textbtn" onClick={() => setEditor(l)}>
-                  Edit
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </section>
     );
   }

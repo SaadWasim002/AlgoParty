@@ -816,6 +816,7 @@ a.textbtn:hover {
 }
 .history a {
   color: var(--violet);
+  text-underline-offset: 2px;
 }
 .pill {
   font-size: 11px;
