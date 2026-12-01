@@ -724,7 +724,7 @@ export default function Dashboard({ section, memberId }) {
                   );
                 })}
               </div>
-              <div className="chart-grid">
+              <div className="dashboard-columns">
                 <Chart
                   day={day}
                   logs={logs}
@@ -744,22 +744,26 @@ export default function Dashboard({ section, memberId }) {
                   onCheck={checkDailyTarget}
                 />
               )}
-              {history(tab === "Overview" ? 3 : 4, true)}
-              {tab === "Overview" && (
-                <section
-                  className="panel"
-                  aria-labelledby="overview-leaderboard-title"
-                >
-                  <div className="panelhead">
-                    <h2 id="overview-leaderboard-title">
-                      <Trophy /> Weekly leaderboard
-                    </h2>
-                    <Link className="textbtn" href="/?section=Leaderboard">
-                      View all <ChevronRight size={14} />
-                    </Link>
-                  </div>
-                  <Board list={weekly.slice(0, 5)} me={me} onPick={profile} />
-                </section>
+              {tab === "Overview" ? (
+                <div className="dashboard-columns">
+                  {history(3, true)}
+                  <section
+                    className="panel"
+                    aria-labelledby="overview-leaderboard-title"
+                  >
+                    <div className="panelhead">
+                      <h2 id="overview-leaderboard-title">
+                        <Trophy /> Weekly leaderboard
+                      </h2>
+                      <Link className="textbtn" href="/?section=Leaderboard">
+                        View all <ChevronRight size={14} />
+                      </Link>
+                    </div>
+                    <Board list={weekly.slice(0, 5)} me={me} onPick={profile} />
+                  </section>
+                </div>
+              ) : (
+                history(4, true)
               )}
             </div>
           )}
