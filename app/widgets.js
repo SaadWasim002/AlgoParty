@@ -14,9 +14,9 @@ import { difficultyTotals, shift, total } from "../lib/stats.mjs";
 import { activityYears } from "../lib/solve-activity.mjs";
 import { entryXp } from "../lib/progression.mjs";
 import {
-  leetcodeProblemName,
   MAX_PROBLEM_NAME_LENGTH,
-} from "../lib/leetcode.mjs";
+  problemNameFromUrl,
+} from "../lib/problem-links.mjs";
 import SolveHeatmap from "./solve-heatmap";
 
 const difficultyColors = {
@@ -621,7 +621,7 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
       set("url", url);
       return;
     }
-    const title = leetcodeProblemName(url);
+    const title = problemNameFromUrl(url);
     setEntry((previous) => ({ ...previous, url, title }));
     setAutoNamed(Boolean(title));
   }

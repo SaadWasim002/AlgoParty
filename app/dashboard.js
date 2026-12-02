@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { db, allRows } from "../lib/client";
 import { authErrorMessage, signupFeedback } from "../lib/auth-feedback.mjs";
-import { leetcodeProblemName } from "../lib/leetcode.mjs";
+import { problemNameFromUrl } from "../lib/problem-links.mjs";
 import { progression, totalXp } from "../lib/progression.mjs";
 import {
   monday,
@@ -565,7 +565,7 @@ export default function Dashboard({ section, memberId }) {
         {rows.map((l) => {
           const title =
             l.title ||
-            (l.url && leetcodeProblemName(l.url)) ||
+            (l.url && problemNameFromUrl(l.url)) ||
             l.count + " problem" + (l.count === 1 ? "" : "s") + " solved";
           return (
             <div className="history" key={l.id}>
