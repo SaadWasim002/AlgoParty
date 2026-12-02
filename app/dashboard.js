@@ -36,6 +36,7 @@ import ProgressBanner, { LevelUpNotice } from "./progress-banner";
 import { useLevelUpSound } from "./use-level-up-sound";
 import ProfileSettings from "./profile";
 import DailyTargets, { PartyDailyTargets } from "./daily-targets";
+import PartyQuestCelebration from "./party-quest-celebration";
 const tabs = [
   ["Overview", LayoutDashboard],
   ["Practice log", BookOpen],
@@ -396,7 +397,9 @@ export default function Dashboard({ section, memberId }) {
     data.logs,
     period === "Week" ? week : period === "Month" ? monthStart(day) : "",
   );
-  const weekGroup = total(data.logs.filter((l) => l.day >= week));
+  const weekGroup = total(
+    data.logs.filter((log) => log.day >= week && log.day <= day),
+  );
   const groupTarget = 30;
   const own = person.id === me;
   function updateDashboard(update) {
@@ -875,6 +878,14 @@ export default function Dashboard({ section, memberId }) {
         </div>
       </main>
       <LevelUpNotice celebration={celebration} />
+      {weekGroup >= groupTarget && !editor && !celebration && (
+        <PartyQuestCelebration
+          key={me + week}
+          memberId={me}
+          week={week}
+          target={groupTarget}
+        />
+      )}
       {editor && (
         <div className="overlay">
           <LogEditor

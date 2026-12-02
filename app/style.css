@@ -1211,6 +1211,75 @@ dialog {
   box-shadow: 0 16px 80px #21172d33;
   color: var(--ink);
 }
+.quest-celebration {
+  width: min(390px, calc(100% - 32px));
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at top, #f6edff, white 64%);
+}
+.quest-celebration[open] {
+  animation: level-toast-in 250ms ease-out both;
+}
+.quest-celebration::backdrop {
+  background: #221c327a;
+}
+.quest-celebration-medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 15px;
+  border: 1px solid #e4d6f3;
+  border-radius: 50%;
+  background: #f0e5fb;
+  color: #8655b3;
+}
+.quest-sparkles {
+  position: absolute;
+  top: -5px;
+  right: -8px;
+  color: #a5701b;
+  animation: quest-sparkle 650ms ease-out both;
+}
+@keyframes quest-sparkle {
+  from {
+    opacity: 0;
+    transform: translate(-5px, 5px) scale(0.5);
+  }
+  60% {
+    transform: translate(2px, -2px) scale(1.15);
+  }
+}
+.quest-celebration h2 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+.quest-celebration p {
+  margin: 8px 0 21px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.quest-celebration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.quest-celebration-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quest-celebration[open],
+  .quest-sparkles {
+    animation: none;
+  }
+}
 label {
   display: block;
   font-size: 14px;
