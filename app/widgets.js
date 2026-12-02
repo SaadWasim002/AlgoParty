@@ -20,11 +20,12 @@ import {
 import SolveHeatmap from "./solve-heatmap";
 
 const difficultyColors = {
-  Easy: "#438e75",
-  Medium: "#c38a2c",
-  Hard: "#bb5270",
-  Unspecified: "#9e94ad",
+  Easy: "#6ba98c",
+  Medium: "#d6a45a",
+  Hard: "#ca8197",
+  Unspecified: "#ab9bc0",
 };
+const difficultyBand = 10;
 
 const DSA_TOPICS = [
   "Arrays",
@@ -331,27 +332,39 @@ export function Chart({ logs, day, compareLogs }) {
 }
 export function DifficultyChart({ logs, solved }) {
   const [activeLabel, setActiveLabel] = useState(null);
-  const counts = Object.entries(difficultyTotals(logs));
+  const entries = Object.entries(difficultyTotals(logs)).map(
+    ([label, count]) => ({
+      label,
+      count,
+      color: difficultyColors[label],
+      countLabel: count.toLocaleString() + (count === 1 ? " solve" : " solves"),
+      share: (solved ? Math.round((count / solved) * 100) : 0) + "%",
+    }),
+  );
   let cumulative = 0;
-  const segments = counts
-    .filter(([, count]) => count > 0)
-    .map(([label, count]) => {
+  const segments = entries
+    .filter(({ count }) => count > 0)
+    .map(({ label, count, color }) => {
       const start = (cumulative / solved) * 100;
       cumulative += count;
-      return { label, start, end: (cumulative / solved) * 100 };
+      return { label, color, start, end: (cumulative / solved) * 100 };
     });
-  const active = counts.find(([label]) => label === activeLabel);
-  const gradient = segments.map(
-    ({ label, start, end }) => `${difficultyColors[label]} ${start}% ${end}%`,
-  );
+  const active = entries.find(({ label }) => label === activeLabel);
+  const gradient = segments.map(({ label, start, end, color }) => {
+    const fill =
+      active?.count && label !== activeLabel
+        ? `color-mix(in srgb, ${color}, var(--difficulty-track) 68%)`
+        : color;
+    return `${fill} ${start}% ${end}%`;
+  });
 
   function sliceAtPointer(event) {
     const { left, top, width, height } =
       event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - left) / width - 0.5;
-    const y = (event.clientY - top) / height - 0.5;
+    const x = event.clientX - left - width / 2;
+    const y = event.clientY - top - height / 2;
     const radius = Math.hypot(x, y);
-    if (radius < 0.4 || radius > 0.5) {
+    if (radius < width / 2 - difficultyBand || radius > width / 2) {
       setActiveLabel(null);
       return;
     }
@@ -362,8 +375,11 @@ export function DifficultyChart({ logs, solved }) {
     <section
       className="panel difficulty-panel"
       aria-labelledby="difficulty-title"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setActiveLabel(null);
+      }}
     >
-      <div className="panelhead">
+      <div className="panelhead panelhead-divided">
         <h2 id="difficulty-title">
           <PieChart /> Solves by difficulty
         </h2>
@@ -371,43 +387,65 @@ export function DifficultyChart({ logs, solved }) {
       <div className="difficulty-body">
         <div
           className="difficulty-ring"
-          onPointerMove={sliceAtPointer}
-          onPointerDown={sliceAtPointer}
+          onPointerMove={(event) => {
+            if (event.pointerType !== "touch") sliceAtPointer(event);
+          }}
+          onClick={sliceAtPointer}
           onPointerLeave={(event) => {
             if (event.pointerType !== "touch") setActiveLabel(null);
           }}
-          style={
-            solved
-              ? { backgroundImage: `conic-gradient(${gradient.join(", ")})` }
-              : undefined
-          }
+          style={{
+            "--difficulty-band": `${difficultyBand}px`,
+            backgroundImage: solved
+              ? `conic-gradient(${gradient.join(", ")})`
+              : undefined,
+          }}
         >
           <div className="difficulty-total">
             <strong>{solved.toLocaleString()}</strong>
-            <small>All-time solves</small>
+            <small>Total solves</small>
           </div>
           {active && (
-            <div className="chart-tooltip difficulty-tooltip" role="tooltip">
-              <strong>{active[0]}</strong>
-              <span>{active[1].toLocaleString()} solved</span>
+            <div className="chart-tooltip difficulty-tooltip" aria-hidden="true">
+              <strong>{active.label}</strong>
+              <span>
+                {active.countLabel} · {active.share}
+              </span>
             </div>
           )}
         </div>
         <ul className="difficulty-legend">
-          {counts.map(([label, count]) => (
-            <li
-              key={label}
-              data-active={label === activeLabel || undefined}
-              onPointerEnter={() => setActiveLabel(label)}
-              onPointerLeave={() => setActiveLabel(null)}
-            >
-              <span
-                className="difficulty-swatch"
-                style={{ backgroundColor: difficultyColors[label] }}
-                aria-hidden="true"
-              />
-              <span>{label}</span>
-              <strong>{count.toLocaleString()}</strong>
+          {entries.map(({ label, count, color, countLabel, share }) => (
+            <li key={label}>
+              <button
+                type="button"
+                className="difficulty-row"
+                aria-label={`${label}, ${countLabel}, ${share}`}
+                data-active={label === activeLabel || undefined}
+                data-empty={count === 0 || undefined}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== "touch") setActiveLabel(label);
+                }}
+                onPointerLeave={(event) => {
+                  if (
+                    event.pointerType !== "touch" &&
+                    !event.currentTarget.matches(":focus-visible")
+                  ) {
+                    setActiveLabel(null);
+                  }
+                }}
+                onFocus={() => setActiveLabel(label)}
+                onBlur={() => setActiveLabel(null)}
+                onClick={() => setActiveLabel(label)}
+              >
+                <span
+                  className="difficulty-swatch"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
+                />
+                <span>{label}</span>
+                <strong>{count.toLocaleString()}</strong>
+              </button>
             </li>
           ))}
         </ul>

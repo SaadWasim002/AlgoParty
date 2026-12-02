@@ -544,7 +544,7 @@ export default function Dashboard({ section, memberId }) {
     const rows = logs.slice(0, limit);
     return (
       <section className="panel">
-        <div className="panelhead">
+        <div className={brief ? "panelhead panelhead-divided" : "panelhead"}>
           <h2>
             <BookOpen /> {brief ? "Recent practice" : "Practice entries"}
           </h2>
