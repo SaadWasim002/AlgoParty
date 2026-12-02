@@ -3,7 +3,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   Activity,
   BookOpen,
-  CalendarDays,
   ChevronRight,
   Crown,
   PieChart,
@@ -12,12 +11,13 @@ import {
   X,
 } from "lucide-react";
 import { difficultyTotals, shift, total } from "../lib/stats.mjs";
+import { activityYears } from "../lib/solve-activity.mjs";
 import { entryXp } from "../lib/progression.mjs";
 import {
   leetcodeProblemName,
   MAX_PROBLEM_NAME_LENGTH,
 } from "../lib/leetcode.mjs";
-import SolveCalendar from "./solve-calendar";
+import SolveHeatmap from "./solve-heatmap";
 
 const difficultyColors = {
   Easy: "#438e75",
@@ -62,11 +62,14 @@ export function Avatar({ name, index = 0 }) {
   );
 }
 export function Chart({ logs, day, compareLogs }) {
-  const [showCalendar, setShowCalendar] = useState(false);
+  const [showHeatmap, setShowHeatmap] = useState(false);
   const [days, setDays] = useState(7);
+  const [selectedYear, setSelectedYear] = useState("");
   const [compare, setCompare] = useState(false);
   const [activeDate, setActiveDate] = useState(null);
   const tooltipId = useId();
+  const years = showHeatmap ? activityYears(logs, day) : [];
+  const year = years.includes(selectedYear) ? selectedYear : "";
   const showOther = compare && !!compareLogs;
   const data = Array.from({ length: days }, (_, i) => {
     const date = shift(day, i - days + 1);
@@ -109,25 +112,62 @@ export function Chart({ logs, day, compareLogs }) {
   }
   return (
     <section className="panel chart">
-      <div className="panelhead">
+      <div className="panelhead activity-header">
         <h2>
           <Activity /> Solve activity
         </h2>
-        <button
-          className="chart-view-button"
-          type="button"
-          aria-label={showCalendar ? "Show graph" : "Show calendar"}
-          onClick={() => {
-            setActiveDate(null);
-            setShowCalendar(!showCalendar);
-          }}
-        >
-          {showCalendar ? <Activity size={15} /> : <CalendarDays size={15} />}
-          {showCalendar ? "Graph" : "Calendar"}
-        </button>
+        <div className="activity-controls">
+          <div className="activity-views" role="group" aria-label="Activity view">
+            <button
+              type="button"
+              aria-pressed={!showHeatmap}
+              onClick={() => setShowHeatmap(false)}
+            >
+              Graph
+            </button>
+            <button
+              type="button"
+              aria-pressed={showHeatmap}
+              onClick={() => {
+                setActiveDate(null);
+                setShowHeatmap(true);
+              }}
+            >
+              Heatmap
+            </button>
+          </div>
+          <select
+            aria-label="Activity date range"
+            value={showHeatmap ? year : days}
+            onChange={(event) => {
+              if (showHeatmap) {
+                setSelectedYear(event.target.value);
+              } else {
+                setActiveDate(null);
+                setDays(Number(event.target.value));
+              }
+            }}
+          >
+            {showHeatmap ? (
+              <>
+                <option value="">Past 12 months</option>
+                {years.map((option) => (
+                  <option key={option}>{option}</option>
+                ))}
+              </>
+            ) : (
+              <>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+              </>
+            )}
+          </select>
+        </div>
       </div>
-      {showCalendar && <SolveCalendar logs={logs} day={day} />}
-      <div hidden={showCalendar}>
+      {showHeatmap && (
+        <SolveHeatmap key={year} logs={logs} day={day} year={year} />
+      )}
+      <div hidden={showHeatmap}>
         <div className="activity-toolbar">
           <div className="legend">
             <i /> Problems solved{" "}
@@ -142,17 +182,6 @@ export function Chart({ logs, day, compareLogs }) {
             )}
             {showOther && <span className="comparelegend">My solves</span>}
           </div>
-          <select
-            aria-label="Activity date range"
-            value={days}
-            onChange={(e) => {
-              setActiveDate(null);
-              setDays(+e.target.value);
-            }}
-          >
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-          </select>
         </div>
         <div className="chart-plot">
           <svg
