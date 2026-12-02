@@ -720,7 +720,7 @@ nav button.selected svg {
   background: var(--heatmap-color, var(--heatmap-empty));
 }
 .heatmap-day[aria-current="date"] {
-  box-shadow: inset 0 0 0 1px #7754a5;
+  box-shadow: inset 0 0 0 1px #4e367e;
 }
 .heatmap-day:hover,
 .heatmap-day:focus-visible {
@@ -728,16 +728,16 @@ nav button.selected svg {
   outline-offset: 0;
 }
 .solve-heatmap [data-intensity="1"] {
-  --heatmap-color: #c6ebd7;
+  --heatmap-color: #e5d8f7;
 }
 .solve-heatmap [data-intensity="2"] {
-  --heatmap-color: #8fd0ab;
+  --heatmap-color: #c7b1eb;
 }
 .solve-heatmap [data-intensity="3"] {
-  --heatmap-color: #4aa57e;
+  --heatmap-color: #a185d8;
 }
 .solve-heatmap [data-intensity="4"] {
-  --heatmap-color: #247356;
+  --heatmap-color: var(--violet);
 }
 .heatmap-scale {
   display: flex;
