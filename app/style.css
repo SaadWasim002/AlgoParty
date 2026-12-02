@@ -1330,6 +1330,14 @@ label select {
 [role="alert"] {
   color: #ab3f4c;
 }
+.practice-save-error {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: #fcecef;
+  font-size: 14px;
+  line-height: 1.4;
+}
 .danger {
   margin-right: auto;
 }

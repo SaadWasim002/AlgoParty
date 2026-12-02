@@ -777,7 +777,11 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
             />
           </label>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p className="practice-save-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="actions">
           {row && (
             <button

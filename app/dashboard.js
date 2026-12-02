@@ -701,7 +701,7 @@ export default function Dashboard({ section, memberId }) {
           </div>
         </header>
         <div className="content">
-          {error && (
+          {error && !editor && (
             <div className="dashboard-refresh-error">
               <p role="alert">{error}</p>
               <button
