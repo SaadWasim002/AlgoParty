@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   Activity,
   BookOpen,
+  CalendarDays,
   ChevronRight,
   Crown,
   PieChart,
@@ -16,6 +17,7 @@ import {
   leetcodeProblemName,
   MAX_PROBLEM_NAME_LENGTH,
 } from "../lib/leetcode.mjs";
+import SolveCalendar from "./solve-calendar";
 
 const difficultyColors = {
   Easy: "#438e75",
@@ -60,6 +62,7 @@ export function Avatar({ name, index = 0 }) {
   );
 }
 export function Chart({ logs, day, compareLogs }) {
+  const [showCalendar, setShowCalendar] = useState(false);
   const [days, setDays] = useState(7);
   const [compare, setCompare] = useState(false);
   const [activeDate, setActiveDate] = useState(null);
@@ -110,169 +113,189 @@ export function Chart({ logs, day, compareLogs }) {
         <h2>
           <Activity /> Solve activity
         </h2>
-        <select
-          aria-label="Activity date range"
-          value={days}
-          onChange={(e) => {
+        <button
+          className="chart-view-button"
+          type="button"
+          aria-label={showCalendar ? "Show graph" : "Show calendar"}
+          onClick={() => {
             setActiveDate(null);
-            setDays(+e.target.value);
+            setShowCalendar(!showCalendar);
           }}
         >
-          <option value="7">Last 7 days</option>
-          <option value="30">Last 30 days</option>
-        </select>
+          {showCalendar ? <Activity size={15} /> : <CalendarDays size={15} />}
+          {showCalendar ? "Graph" : "Calendar"}
+        </button>
       </div>
-      <div className="legend">
-        <i /> Problems solved{" "}
-        {compareLogs && (
-          <button
-            className="textbtn"
-            aria-pressed={compare}
-            onClick={() => setCompare(!compare)}
+      {showCalendar && <SolveCalendar logs={logs} day={day} />}
+      <div hidden={showCalendar}>
+        <div className="activity-toolbar">
+          <div className="legend">
+            <i /> Problems solved{" "}
+            {compareLogs && (
+              <button
+                className="textbtn"
+                aria-pressed={compare}
+                onClick={() => setCompare(!compare)}
+              >
+                {compare ? "Hide my solves" : "Compare with me"}
+              </button>
+            )}
+            {showOther && <span className="comparelegend">My solves</span>}
+          </div>
+          <select
+            aria-label="Activity date range"
+            value={days}
+            onChange={(e) => {
+              setActiveDate(null);
+              setDays(+e.target.value);
+            }}
           >
-            {compare ? "Hide my solves" : "Compare with me"}
-          </button>
-        )}
-        {showOther && <span className="comparelegend">My solves</span>}
-      </div>
-      <div className="chart-plot">
-        <svg
-          role="img"
-          tabIndex={0}
-          aria-describedby={active ? tooltipId : undefined}
-          aria-label={
-            "Daily solved counts. " +
-            data.map((d) => d.date + " " + d.n).join(", ") +
-            ". Use the arrow keys to move between days."
-          }
-          viewBox={`0 0 ${chartWidth} 165`}
-          onPointerMove={pointAtPointer}
-          onPointerDown={pointAtPointer}
-          onPointerLeave={(event) => {
-            if (event.pointerType !== "touch") setActiveDate(null);
-          }}
-          onFocus={() => setActiveDate((date) => date ?? day)}
-          onBlur={() => setActiveDate(null)}
-          onKeyDown={moveSelection}
-        >
-          <defs>
-            <linearGradient id="fill" x2="0" y2="1">
-              <stop stopColor="#9272e7" stopOpacity=".32" />
-              <stop offset="1" stopColor="#9272e7" stopOpacity=".03" />
-            </linearGradient>
-          </defs>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <g key={i}>
-              <line
-                x1="40"
-                x2="550"
-                y1={y((max * i) / 4)}
-                y2={y((max * i) / 4)}
-                stroke="#dedde6"
-                strokeDasharray="3 5"
-              />
-              <text x="22" y={y((max * i) / 4) + 4} textAnchor="end">
-                {(max * i) / 4}
-              </text>
-            </g>
-          ))}
-          <polygon points={"40,134 " + points + " 550,134"} fill="url(#fill)" />
-          <polyline
-            points={points}
-            fill="none"
-            stroke="#8662d5"
-            strokeWidth="3"
-            strokeLinejoin="round"
-          />
-          {showOther && (
-            <polyline
-              fill="none"
-              stroke="#24836e"
-              strokeDasharray="5 3"
-              strokeWidth="2"
-              points={data.map((d, i) => x(i) + "," + y(d.other)).join(" ")}
-            />
-          )}
-          {data.map((d, i) => (
-            <g key={d.date}>
-              <circle
-                cx={x(i)}
-                cy={y(d.n)}
-                r={days === 7 ? 4 : 2}
-                fill="#8462d3"
-                stroke="white"
-              />
-              {(days === 7 || i % 5 === 0 || i === 29) && (
-                <text x={x(i)} y="156" textAnchor="middle">
-                  {new Date(d.date + "T12:00Z").toLocaleDateString(
-                    "en-US",
-                    days === 7
-                      ? { weekday: "short", timeZone: "UTC" }
-                      : { day: "numeric", month: "short", timeZone: "UTC" },
-                  )}
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
+        </div>
+        <div className="chart-plot">
+          <svg
+            role="img"
+            tabIndex={0}
+            aria-describedby={active ? tooltipId : undefined}
+            aria-label={
+              "Daily solved counts. " +
+              data.map((d) => d.date + " " + d.n).join(", ") +
+              ". Use the arrow keys to move between days."
+            }
+            viewBox={`0 0 ${chartWidth} 165`}
+            onPointerMove={pointAtPointer}
+            onPointerDown={pointAtPointer}
+            onPointerLeave={(event) => {
+              if (event.pointerType !== "touch") setActiveDate(null);
+            }}
+            onFocus={() => setActiveDate((date) => date ?? day)}
+            onBlur={() => setActiveDate(null)}
+            onKeyDown={moveSelection}
+          >
+            <defs>
+              <linearGradient id="fill" x2="0" y2="1">
+                <stop stopColor="#9272e7" stopOpacity=".32" />
+                <stop offset="1" stopColor="#9272e7" stopOpacity=".03" />
+              </linearGradient>
+            </defs>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <g key={i}>
+                <line
+                  x1="40"
+                  x2="550"
+                  y1={y((max * i) / 4)}
+                  y2={y((max * i) / 4)}
+                  stroke="#dedde6"
+                  strokeDasharray="3 5"
+                />
+                <text x="22" y={y((max * i) / 4) + 4} textAnchor="end">
+                  {(max * i) / 4}
                 </text>
-              )}
-            </g>
-          ))}
-          {active && (
-            <g aria-hidden="true">
-              <line
-                x1={x(activeIndex)}
-                x2={x(activeIndex)}
-                y1={18}
-                y2={134}
-                stroke="#a597b8"
-                strokeDasharray="4 4"
+              </g>
+            ))}
+            <polygon
+              points={"40,134 " + points + " 550,134"}
+              fill="url(#fill)"
+            />
+            <polyline
+              points={points}
+              fill="none"
+              stroke="#8662d5"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            {showOther && (
+              <polyline
+                fill="none"
+                stroke="#24836e"
+                strokeDasharray="5 3"
+                strokeWidth="2"
+                points={data.map((d, i) => x(i) + "," + y(d.other)).join(" ")}
               />
-              <circle
-                cx={x(activeIndex)}
-                cy={y(active.n)}
-                r={5}
-                fill="#8462d3"
-                stroke="white"
-              />
-              {showOther && (
+            )}
+            {data.map((d, i) => (
+              <g key={d.date}>
                 <circle
-                  cx={x(activeIndex)}
-                  cy={y(active.other)}
-                  r={4}
-                  fill="#24836e"
+                  cx={x(i)}
+                  cy={y(d.n)}
+                  r={days === 7 ? 4 : 2}
+                  fill="#8462d3"
                   stroke="white"
                 />
-              )}
-            </g>
-          )}
-        </svg>
-        {active && (
-          <div
-            className="chart-tooltip activity-tooltip"
-            id={tooltipId}
-            role="tooltip"
-            data-side={x(activeIndex) < chartWidth / 2 ? "right" : "left"}
-            style={{ "--chart-x": `${(x(activeIndex) / chartWidth) * 100}%` }}
-          >
-            <strong>
-              {new Date(active.date + "T12:00Z").toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                weekday: "short",
-                timeZone: "UTC",
-              })}
-            </strong>
-            {showOther ? (
-              <>
-                <span>
-                  Problems solved <b>{active.n.toLocaleString()}</b>
-                </span>
-                <span>
-                  My solves <b>{active.other.toLocaleString()}</b>
-                </span>
-              </>
-            ) : (
-              <span>{active.n.toLocaleString()} solved</span>
+                {(days === 7 || i % 5 === 0 || i === 29) && (
+                  <text x={x(i)} y="156" textAnchor="middle">
+                    {new Date(d.date + "T12:00Z").toLocaleDateString(
+                      "en-US",
+                      days === 7
+                        ? { weekday: "short", timeZone: "UTC" }
+                        : { day: "numeric", month: "short", timeZone: "UTC" },
+                    )}
+                  </text>
+                )}
+              </g>
+            ))}
+            {active && (
+              <g aria-hidden="true">
+                <line
+                  x1={x(activeIndex)}
+                  x2={x(activeIndex)}
+                  y1={18}
+                  y2={134}
+                  stroke="#a597b8"
+                  strokeDasharray="4 4"
+                />
+                <circle
+                  cx={x(activeIndex)}
+                  cy={y(active.n)}
+                  r={5}
+                  fill="#8462d3"
+                  stroke="white"
+                />
+                {showOther && (
+                  <circle
+                    cx={x(activeIndex)}
+                    cy={y(active.other)}
+                    r={4}
+                    fill="#24836e"
+                    stroke="white"
+                  />
+                )}
+              </g>
             )}
-          </div>
-        )}
+          </svg>
+          {active && (
+            <div
+              className="chart-tooltip activity-tooltip"
+              id={tooltipId}
+              role="tooltip"
+              data-side={x(activeIndex) < chartWidth / 2 ? "right" : "left"}
+              style={{ "--chart-x": `${(x(activeIndex) / chartWidth) * 100}%` }}
+            >
+              <strong>
+                {new Date(active.date + "T12:00Z").toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  weekday: "short",
+                  timeZone: "UTC",
+                })}
+              </strong>
+              {showOther ? (
+                <>
+                  <span>
+                    Problems solved <b>{active.n.toLocaleString()}</b>
+                  </span>
+                  <span>
+                    My solves <b>{active.other.toLocaleString()}</b>
+                  </span>
+                </>
+              ) : (
+                <span>{active.n.toLocaleString()} solved</span>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
