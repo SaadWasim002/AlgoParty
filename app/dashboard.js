@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { db, allRows } from "../lib/client";
 import { authErrorMessage, signupFeedback } from "../lib/auth-feedback.mjs";
+import { dataErrorMessage } from "../lib/data-feedback.mjs";
 import { problemNameFromUrl } from "../lib/problem-links.mjs";
 import { progression, totalXp } from "../lib/progression.mjs";
 import {
@@ -304,7 +305,11 @@ export default function Dashboard({ section, memberId }) {
           setError("");
         }
       } catch (e) {
-        if (active) setError(e.message);
+        if (active) {
+          setError(
+            dataErrorMessage(e, "Could not refresh the dashboard. Try again."),
+          );
+        }
       } finally {
         fetching = false;
         if (active && revision !== localRevision.current) void sync();
@@ -313,10 +318,12 @@ export default function Dashboard({ section, memberId }) {
     sync();
     refreshDashboard.current = sync;
     window.addEventListener("focus", sync);
+    window.addEventListener("online", sync);
     return () => {
       active = false;
       refreshDashboard.current = null;
       window.removeEventListener("focus", sync);
+      window.removeEventListener("online", sync);
     };
   }, [me, day, retry]);
   function nav(dest) {
@@ -539,6 +546,20 @@ export default function Dashboard({ section, memberId }) {
             .insert({ id, member_id, ...fields })
             .select()
             .single();
+    if (res.error?.code === "23505" && !remove && !existing) {
+      // A previous save can reach the database even if its response was lost.
+      const saved = await db.from("logs").select("*").eq("id", id).maybeSingle();
+      if (saved.error) throw saved.error;
+      if (
+        saved.data?.member_id === member_id &&
+        Object.entries(fields).every(
+          ([field, value]) => saved.data[field] === value,
+        )
+      ) {
+        replaceLogs([id], [saved.data]);
+        return;
+      }
+    }
     if (res.error) throw res.error;
     replaceLogs([id], remove ? [] : [res.data]);
   }
@@ -680,7 +701,18 @@ export default function Dashboard({ section, memberId }) {
           </div>
         </header>
         <div className="content">
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <div className="dashboard-refresh-error">
+              <p role="alert">{error}</p>
+              <button
+                className="textbtn"
+                type="button"
+                onClick={() => refreshDashboard.current?.()}
+              >
+                Try again
+              </button>
+            </div>
+          )}
           <div className="heading">
             <div className="heading-title">
               <div className="date">

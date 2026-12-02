@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ChevronDown, ExternalLink, Pencil, Target, Users } from "lucide-react";
 import { dailyChecklist } from "../lib/stats.mjs";
+import { dataErrorMessage } from "../lib/data-feedback.mjs";
 
 const neetcodePractice = "https://neetcode.io/practice/practice";
 const suggestedTarget = 5;
@@ -41,7 +42,9 @@ export default function DailyTargets({
     try {
       await action();
     } catch (error) {
-      setError(error.message || "Could not save your progress. Try again.");
+      setError(
+        dataErrorMessage(error, "Could not save your progress. Try again."),
+      );
     } finally {
       saving.current = false;
       setBusy(false);

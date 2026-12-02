@@ -305,6 +305,14 @@ nav button.selected svg {
   margin: auto;
   padding: 26px clamp(18px, 3vw, 50px) 44px;
 }
+.dashboard-refresh-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
 .heading,
 .panelhead,
 .boardlabels,

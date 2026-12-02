@@ -13,6 +13,7 @@ import {
 import { difficultyTotals, shift, total } from "../lib/stats.mjs";
 import { activityYears } from "../lib/solve-activity.mjs";
 import { entryXp } from "../lib/progression.mjs";
+import { dataErrorMessage } from "../lib/data-feedback.mjs";
 import {
   MAX_PROBLEM_NAME_LENGTH,
   problemNameFromUrl,
@@ -534,7 +535,7 @@ function DeleteConfirmation({ row, onCancel, onConfirm, onDeleted }) {
       await onConfirm();
       onDeleted();
     } catch (error) {
-      setError(error.message);
+      setError(dataErrorMessage(error, "Could not delete this entry. Try again."));
       setBusy(false);
     }
   }
@@ -633,7 +634,7 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
       await action();
       onClose();
     } catch (e) {
-      setError(e.message);
+      setError(dataErrorMessage(e, "Could not save this entry. Try again."));
     } finally {
       setBusy(false);
     }
