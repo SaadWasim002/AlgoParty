@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Activity,
   BookOpen,
@@ -62,6 +62,8 @@ export function Avatar({ name, index = 0 }) {
 export function Chart({ logs, day, compareLogs }) {
   const [days, setDays] = useState(7);
   const [compare, setCompare] = useState(false);
+  const [activeDate, setActiveDate] = useState(null);
+  const tooltipId = useId();
   const showOther = compare && !!compareLogs;
   const data = Array.from({ length: days }, (_, i) => {
     const date = shift(day, i - days + 1);
@@ -75,9 +77,33 @@ export function Chart({ logs, day, compareLogs }) {
     4,
     Math.ceil(Math.max(...data.map((d) => Math.max(d.n, d.other))) / 4) * 4,
   );
-  const x = (i) => 40 + (i * 510) / (days - 1),
+  const chartWidth = 575;
+  const firstX = 40;
+  const step = 510 / (days - 1);
+  const x = (i) => firstX + i * step,
     y = (n) => 134 - (n / max) * 112;
   const points = data.map((d, i) => x(i) + "," + y(d.n)).join(" ");
+  const activeIndex = data.findIndex((d) => d.date === activeDate);
+  const active = data[activeIndex];
+
+  function pointAtPointer(event) {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const position = ((event.clientX - left) / width) * chartWidth;
+    const index = Math.round((position - firstX) / step);
+    setActiveDate(data[Math.max(0, Math.min(days - 1, index))].date);
+  }
+
+  function moveSelection(event) {
+    if (event.key === "Escape") {
+      setActiveDate(null);
+      return;
+    }
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const current = active ? activeIndex : days - 1;
+    const step = event.key === "ArrowLeft" ? -1 : 1;
+    setActiveDate(data[Math.max(0, Math.min(days - 1, current + step))].date);
+  }
   return (
     <section className="panel chart">
       <div className="panelhead">
@@ -87,7 +113,10 @@ export function Chart({ logs, day, compareLogs }) {
         <select
           aria-label="Activity date range"
           value={days}
-          onChange={(e) => setDays(+e.target.value)}
+          onChange={(e) => {
+            setActiveDate(null);
+            setDays(+e.target.value);
+          }}
         >
           <option value="7">Last 7 days</option>
           <option value="30">Last 30 days</option>
@@ -106,82 +135,150 @@ export function Chart({ logs, day, compareLogs }) {
         )}
         {showOther && <span className="comparelegend">My solves</span>}
       </div>
-      <svg
-        role="img"
-        aria-label={
-          "Daily solved counts: " +
-          data.map((d) => d.date + " " + d.n).join(", ")
-        }
-        viewBox="0 0 575 165"
-      >
-        <defs>
-          <linearGradient id="fill" x2="0" y2="1">
-            <stop stopColor="#9272e7" stopOpacity=".32" />
-            <stop offset="1" stopColor="#9272e7" stopOpacity=".03" />
-          </linearGradient>
-        </defs>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <g key={i}>
-            <line
-              x1="40"
-              x2="550"
-              y1={y((max * i) / 4)}
-              y2={y((max * i) / 4)}
-              stroke="#dedde6"
-              strokeDasharray="3 5"
-            />
-            <text x="22" y={y((max * i) / 4) + 4} textAnchor="end">
-              {(max * i) / 4}
-            </text>
-          </g>
-        ))}
-        <polygon points={"40,134 " + points + " 550,134"} fill="url(#fill)" />
-        <polyline
-          points={points}
-          fill="none"
-          stroke="#8662d5"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-        {showOther && (
-          <polyline
-            fill="none"
-            stroke="#24836e"
-            strokeDasharray="5 3"
-            strokeWidth="2"
-            points={data.map((d, i) => x(i) + "," + y(d.other)).join(" ")}
-          />
-        )}
-        {data.map((d, i) => (
-          <g key={d.date}>
-            <circle
-              cx={x(i)}
-              cy={y(d.n)}
-              r={days === 7 ? 4 : 2}
-              fill="#8462d3"
-              stroke="white"
-            >
-              <title>
-                {d.date} · {d.n} solved
-              </title>
-            </circle>
-            {(days === 7 || i % 5 === 0 || i === 29) && (
-              <text x={x(i)} y="156" textAnchor="middle">
-                {new Date(d.date + "T12:00Z").toLocaleDateString(
-                  "en-US",
-                  days === 7
-                    ? { weekday: "short", timeZone: "UTC" }
-                    : { day: "numeric", month: "short", timeZone: "UTC" },
-                )}
+      <div className="chart-plot">
+        <svg
+          role="img"
+          tabIndex={0}
+          aria-describedby={active ? tooltipId : undefined}
+          aria-label={
+            "Daily solved counts. " +
+            data.map((d) => d.date + " " + d.n).join(", ") +
+            ". Use the arrow keys to move between days."
+          }
+          viewBox={`0 0 ${chartWidth} 165`}
+          onPointerMove={pointAtPointer}
+          onPointerDown={pointAtPointer}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "touch") setActiveDate(null);
+          }}
+          onFocus={() => setActiveDate((date) => date ?? day)}
+          onBlur={() => setActiveDate(null)}
+          onKeyDown={moveSelection}
+        >
+          <defs>
+            <linearGradient id="fill" x2="0" y2="1">
+              <stop stopColor="#9272e7" stopOpacity=".32" />
+              <stop offset="1" stopColor="#9272e7" stopOpacity=".03" />
+            </linearGradient>
+          </defs>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <g key={i}>
+              <line
+                x1="40"
+                x2="550"
+                y1={y((max * i) / 4)}
+                y2={y((max * i) / 4)}
+                stroke="#dedde6"
+                strokeDasharray="3 5"
+              />
+              <text x="22" y={y((max * i) / 4) + 4} textAnchor="end">
+                {(max * i) / 4}
               </text>
+            </g>
+          ))}
+          <polygon points={"40,134 " + points + " 550,134"} fill="url(#fill)" />
+          <polyline
+            points={points}
+            fill="none"
+            stroke="#8662d5"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          {showOther && (
+            <polyline
+              fill="none"
+              stroke="#24836e"
+              strokeDasharray="5 3"
+              strokeWidth="2"
+              points={data.map((d, i) => x(i) + "," + y(d.other)).join(" ")}
+            />
+          )}
+          {data.map((d, i) => (
+            <g key={d.date}>
+              <circle
+                cx={x(i)}
+                cy={y(d.n)}
+                r={days === 7 ? 4 : 2}
+                fill="#8462d3"
+                stroke="white"
+              />
+              {(days === 7 || i % 5 === 0 || i === 29) && (
+                <text x={x(i)} y="156" textAnchor="middle">
+                  {new Date(d.date + "T12:00Z").toLocaleDateString(
+                    "en-US",
+                    days === 7
+                      ? { weekday: "short", timeZone: "UTC" }
+                      : { day: "numeric", month: "short", timeZone: "UTC" },
+                  )}
+                </text>
+              )}
+            </g>
+          ))}
+          {active && (
+            <g aria-hidden="true">
+              <line
+                x1={x(activeIndex)}
+                x2={x(activeIndex)}
+                y1={18}
+                y2={134}
+                stroke="#a597b8"
+                strokeDasharray="4 4"
+              />
+              <circle
+                cx={x(activeIndex)}
+                cy={y(active.n)}
+                r={5}
+                fill="#8462d3"
+                stroke="white"
+              />
+              {showOther && (
+                <circle
+                  cx={x(activeIndex)}
+                  cy={y(active.other)}
+                  r={4}
+                  fill="#24836e"
+                  stroke="white"
+                />
+              )}
+            </g>
+          )}
+        </svg>
+        {active && (
+          <div
+            className="chart-tooltip activity-tooltip"
+            id={tooltipId}
+            role="tooltip"
+            data-side={x(activeIndex) < chartWidth / 2 ? "right" : "left"}
+            style={{ "--chart-x": `${(x(activeIndex) / chartWidth) * 100}%` }}
+          >
+            <strong>
+              {new Date(active.date + "T12:00Z").toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                weekday: "short",
+                timeZone: "UTC",
+              })}
+            </strong>
+            {showOther ? (
+              <>
+                <span>
+                  Problems solved <b>{active.n.toLocaleString()}</b>
+                </span>
+                <span>
+                  My solves <b>{active.other.toLocaleString()}</b>
+                </span>
+              </>
+            ) : (
+              <span>{active.n.toLocaleString()} solved</span>
             )}
-          </g>
-        ))}
-      </svg>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
 export function DifficultyChart({ logs, solved }) {
+  const [activeLabel, setActiveLabel] = useState(null);
   const counts = Object.entries(difficultyTotals(logs));
   let cumulative = 0;
   const segments = counts
@@ -189,8 +286,26 @@ export function DifficultyChart({ logs, solved }) {
     .map(([label, count]) => {
       const start = (cumulative / solved) * 100;
       cumulative += count;
-      return `${difficultyColors[label]} ${start}% ${(cumulative / solved) * 100}%`;
+      return { label, start, end: (cumulative / solved) * 100 };
     });
+  const active = counts.find(([label]) => label === activeLabel);
+  const gradient = segments.map(
+    ({ label, start, end }) => `${difficultyColors[label]} ${start}% ${end}%`,
+  );
+
+  function sliceAtPointer(event) {
+    const { left, top, width, height } =
+      event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - left) / width - 0.5;
+    const y = (event.clientY - top) / height - 0.5;
+    const radius = Math.hypot(x, y);
+    if (radius < 0.4 || radius > 0.5) {
+      setActiveLabel(null);
+      return;
+    }
+    const position = ((Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1) * 100;
+    setActiveLabel(segments.find(({ end }) => position < end)?.label ?? null);
+  }
   return (
     <section
       className="panel difficulty-panel"
@@ -204,9 +319,14 @@ export function DifficultyChart({ logs, solved }) {
       <div className="difficulty-body">
         <div
           className="difficulty-ring"
+          onPointerMove={sliceAtPointer}
+          onPointerDown={sliceAtPointer}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "touch") setActiveLabel(null);
+          }}
           style={
             solved
-              ? { backgroundImage: `conic-gradient(${segments.join(", ")})` }
+              ? { backgroundImage: `conic-gradient(${gradient.join(", ")})` }
               : undefined
           }
         >
@@ -214,10 +334,21 @@ export function DifficultyChart({ logs, solved }) {
             <strong>{solved.toLocaleString()}</strong>
             <small>All-time solves</small>
           </div>
+          {active && (
+            <div className="chart-tooltip difficulty-tooltip" role="tooltip">
+              <strong>{active[0]}</strong>
+              <span>{active[1].toLocaleString()} solved</span>
+            </div>
+          )}
         </div>
         <ul className="difficulty-legend">
           {counts.map(([label, count]) => (
-            <li key={label}>
+            <li
+              key={label}
+              data-active={label === activeLabel || undefined}
+              onPointerEnter={() => setActiveLabel(label)}
+              onPointerLeave={() => setActiveLabel(null)}
+            >
               <span
                 className="difficulty-swatch"
                 style={{ backgroundColor: difficultyColors[label] }}
