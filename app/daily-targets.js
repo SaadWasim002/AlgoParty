@@ -1,12 +1,20 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ChevronDown, ExternalLink, Target, Users } from "lucide-react";
+import { ChevronDown, ExternalLink, Pencil, Target, Users } from "lucide-react";
 import { dailyChecklist } from "../lib/stats.mjs";
 
 const neetcodePractice = "https://neetcode.io/practice/practice";
+const suggestedTarget = 5;
 
-export default function DailyTargets({ logs, targets, me, onSave, onCheck }) {
+export default function DailyTargets({
+  members,
+  logs,
+  targets,
+  me,
+  onSave,
+  onCheck,
+}) {
   const myTarget = targets.find(
     (target) => target.member_id === me,
   )?.target_count;
@@ -23,7 +31,7 @@ export default function DailyTargets({ logs, targets, me, onSave, onCheck }) {
   const pendingIds = useRef(new Map());
   const disclosureButton = useRef(null);
   const editButton = useRef(null);
-  const targetInput = draft ?? myTarget ?? "";
+  const targetInput = draft ?? myTarget ?? suggestedTarget;
 
   async function run(action) {
     if (saving.current) return;
@@ -132,103 +140,134 @@ export default function DailyTargets({ logs, targets, me, onSave, onCheck }) {
         className="daily-target-details"
         hidden={!expanded}
       >
-        {myTarget && (
-          <button
-            type="button"
-            ref={editButton}
-            className="textbtn target-edit"
-            aria-expanded={editing}
-            aria-controls="daily-target-form"
-            aria-disabled={busy || undefined}
-            onClick={() => {
-              if (busy) return;
-              if (editing) closeEditor();
-              else setEditing(true);
-            }}
-          >
-            Edit target
-          </button>
-        )}
-        <div id="daily-target-form" hidden={!editing}>
-          {editing && (
-            <form className="daily-target-form" onSubmit={submit}>
-              <label htmlFor="daily-target-count">
-                Questions to solve today
-              </label>
-              <div>
-                <input
-                  id="daily-target-count"
-                  type="number"
-                  min={1}
-                  max={50}
-                  required
-                  autoFocus
-                  value={targetInput}
-                  disabled={busy}
-                  onChange={(event) => setDraft(event.target.value)}
-                />
-                <button
-                  className="primary"
-                  disabled={busy || Number(targetInput) === myTarget}
-                >
-                  Save target
-                </button>
-                <button
-                  type="button"
-                  className="textbtn"
-                  onClick={myTarget ? closeEditor : toggleChecklist}
-                  disabled={busy}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-        {myTarget && (
-          <div
-            className="daily-checklist"
-            role="group"
-            aria-label="Today's solve checklist"
-          >
-            {slots.map(({ solveId, checked }, index) => {
-              const slot = index + 1;
-              const fromPracticeLog = checked && !solveId;
-              return (
-                <input
-                  key={slot}
-                  type="checkbox"
-                  checked={checked}
-                  disabled={fromPracticeLog}
-                  aria-disabled={busy || undefined}
-                  aria-label={`Question ${slot}${fromPracticeLog ? " (from practice log)" : ""}`}
-                  onChange={(event) =>
-                    toggle(slot, solveId, event.target.checked)
-                  }
-                />
-              );
-            })}
+        <div>
+          <div className="daily-target-subhead">
+            <h3>{myTarget ? "Your checklist" : "Your daily target"}</h3>
+            {myTarget && (
+              <button
+                type="button"
+                ref={editButton}
+                className="target-edit"
+                aria-expanded={editing}
+                aria-controls="daily-target-form"
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                  if (busy) return;
+                  if (editing) closeEditor();
+                  else setEditing(true);
+                }}
+              >
+                <Pencil size={14} aria-hidden="true" /> Edit target
+              </button>
+            )}
           </div>
+          <div id="daily-target-form" hidden={!editing}>
+            {editing && (
+              <form className="daily-target-form" onSubmit={submit}>
+                <label htmlFor="daily-target-count">
+                  Questions to solve today
+                </label>
+                {!myTarget && (
+                  <p className="target-suggestion" id="daily-target-suggestion">
+                    Suggested daily target is {suggestedTarget}.
+                  </p>
+                )}
+                <div>
+                  <input
+                    id="daily-target-count"
+                    type="number"
+                    min={1}
+                    max={50}
+                    required
+                    autoFocus
+                    aria-describedby={
+                      myTarget ? undefined : "daily-target-suggestion"
+                    }
+                    value={targetInput}
+                    disabled={busy}
+                    onChange={(event) => setDraft(event.target.value)}
+                  />
+                  <button
+                    className="primary"
+                    disabled={busy || Number(targetInput) === myTarget}
+                  >
+                    Save target
+                  </button>
+                  <button
+                    type="button"
+                    className="textbtn"
+                    onClick={myTarget ? closeEditor : toggleChecklist}
+                    disabled={busy}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+          {myTarget && (
+            <div
+              className="daily-checklist"
+              role="group"
+              aria-label="Today's solve checklist"
+            >
+              {slots.map(({ solveId, checked }, index) => {
+                const slot = index + 1;
+                const fromPracticeLog = checked && !solveId;
+                return (
+                  <input
+                    key={slot}
+                    type="checkbox"
+                    checked={checked}
+                    disabled={fromPracticeLog}
+                    aria-disabled={busy || undefined}
+                    aria-label={`Question ${slot}${fromPracticeLog ? " (from practice log)" : ""}`}
+                    onChange={(event) =>
+                      toggle(slot, solveId, event.target.checked)
+                    }
+                  />
+                );
+              })}
+            </div>
+          )}
+          {error && (
+            <p className="daily-target-error" role="alert">
+              {error}
+            </p>
+          )}
+          <a
+            className="practice-link"
+            href={neetcodePractice}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open NeetCode Practice <ExternalLink size={14} aria-hidden="true" />
+          </a>
+        </div>
+        {expanded && (
+          <section
+            className="daily-target-party"
+            aria-labelledby="checklist-party-targets-title"
+          >
+            <div className="daily-target-subhead">
+              <h3 id="checklist-party-targets-title">
+                <Users size={16} aria-hidden="true" /> Party daily targets
+              </h3>
+            </div>
+            <PartyTargetList
+              members={members}
+              logs={logs}
+              targets={targets}
+              me={me}
+            />
+          </section>
         )}
-        {error && (
-          <p className="daily-target-error" role="alert">
-            {error}
-          </p>
-        )}
-        <a
-          className="practice-link"
-          href={neetcodePractice}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open NeetCode Practice <ExternalLink size={14} aria-hidden="true" />
-        </a>
       </div>
     </section>
   );
 }
 
-export function PartyDailyTargets({ members, logs, targets, me }) {
+export function PartyDailyTargets(props) {
   return (
     <details className="panel party-target-panel">
       <summary className="panelhead">
@@ -243,29 +282,34 @@ export function PartyDailyTargets({ members, logs, targets, me }) {
           />
         </h2>
       </summary>
-      <ul className="party-target-list">
-        {members.map((member) => {
-          const target = targets.find(
-            (item) => item.member_id === member.id,
-          )?.target_count;
-          const solved = logs.reduce(
-            (count, log) =>
-              count + (log.member_id === member.id ? log.count : 0),
-            0,
-          );
-          return (
-            <li key={member.id}>
-              <span>
-                {member.name}
-                {member.id === me ? " (you)" : ""}
-              </span>
-              <span>
-                {target ? `${solved} of ${target} solved` : "No target set"}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <PartyTargetList {...props} />
     </details>
+  );
+}
+
+function PartyTargetList({ members, logs, targets, me }) {
+  return (
+    <ul className="party-target-list">
+      {members.map((member) => {
+        const target = targets.find(
+          (item) => item.member_id === member.id,
+        )?.target_count;
+        const solved = logs.reduce(
+          (count, log) => count + (log.member_id === member.id ? log.count : 0),
+          0,
+        );
+        return (
+          <li key={member.id}>
+            <span>
+              {member.name}
+              {member.id === me ? " (you)" : ""}
+            </span>
+            <span>
+              {target ? `${solved} of ${target} solved` : "No target set"}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

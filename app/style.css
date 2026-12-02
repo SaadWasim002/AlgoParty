@@ -1614,8 +1614,7 @@ label select {
   min-height: 36px;
   white-space: nowrap;
 }
-.checklist-toggle:hover,
-.target-edit:hover {
+.checklist-toggle:hover {
   text-decoration: underline;
 }
 .checklist-toggle[aria-expanded="true"] svg,
@@ -1625,10 +1624,53 @@ label select {
 .daily-target-details {
   border-top: 1px solid var(--border);
   margin-top: 12px;
-  padding-top: 8px;
+  padding-top: 14px;
+}
+.daily-target-details:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.daily-target-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+}
+.daily-target-subhead h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.daily-target-subhead h3 svg {
+  flex-shrink: 0;
+  color: #796491;
+}
+.daily-target-party {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 22px;
 }
 .target-edit {
-  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid #d8c9ec;
+  border-radius: 7px;
+  color: var(--violet);
+  background: #f7f2fc;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.target-edit:hover,
+.target-edit[aria-expanded="true"] {
+  background: #efe5fa;
 }
 .progress-meter {
   display: block;
@@ -1652,11 +1694,16 @@ label select {
 }
 
 .daily-target-form label {
-  margin: 16px 0 6px;
+  margin: 8px 0 6px;
 }
-
+.target-suggestion {
+  margin: -2px 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
 .daily-target-form > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -1765,6 +1812,18 @@ label select {
 .party-target-list li span:last-child {
   color: var(--muted);
   white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .daily-target-details:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .daily-target-party {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
+    padding: 10px 0 0;
+  }
 }
 
 @media (max-width: 610px) {

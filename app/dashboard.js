@@ -808,6 +808,7 @@ export default function Dashboard({ section, memberId }) {
                 <>
                   <DailyTargets
                     key={me + day}
+                    members={data.members}
                     logs={data.logs.filter((log) => log.day === day)}
                     targets={data.targets}
                     me={me}
