@@ -19,6 +19,7 @@ import {
   problemNameFromUrl,
 } from "../lib/problem-links.mjs";
 import SolveHeatmap from "./solve-heatmap";
+import Avatar from "./avatar";
 
 const difficultyColors = {
   Easy: "#6ba98c",
@@ -50,19 +51,6 @@ const DSA_TOPICS = [
   "Math",
 ];
 
-export function Avatar({ name, index = 0 }) {
-  return (
-    <span className={"avatar tone" + (index % 5)}>
-      {name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((s) => s[0])
-        .join("")
-        .toUpperCase()}
-    </span>
-  );
-}
 export function Chart({ logs, day, compareLogs }) {
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [days, setDays] = useState(7);
@@ -467,7 +455,7 @@ export function Board({ list, onPick, me }) {
         </span>
       </div>
       <div className="board">
-        {list.map((m, i) => (
+        {list.map((m) => (
           <button key={m.id} className="memberrow" onClick={() => onPick(m.id)}>
             <span className="rank">
               {m.rank === 1 ? (
@@ -476,7 +464,7 @@ export function Board({ list, onPick, me }) {
                 String(m.rank).padStart(2, "0")
               )}
             </span>
-            <Avatar name={m.name} index={i} />
+            <Avatar name={m.name} appearance={m.avatar_appearance} />
             <span className="membername">
               {m.name}
               {m.id === me && <small>you</small>}

@@ -33,7 +33,9 @@ import {
   streak,
   total,
 } from "../lib/stats.mjs";
-import { Avatar, Board, Chart, DifficultyChart, LogEditor } from "./widgets";
+import { Board, Chart, DifficultyChart, LogEditor } from "./widgets";
+import Avatar from "./avatar";
+import AvatarSettings from "./avatar-wardrobe";
 import ProgressBanner, { LevelUpNotice } from "./progress-banner";
 import { useLevelUpSound } from "./use-level-up-sound";
 import ProfileSettings, { MemberProfileLinks } from "./profile";
@@ -231,6 +233,11 @@ export default function Dashboard({ section, memberId }) {
   useEffect(() => {
     if (!celebration) return;
     const timer = setTimeout(() => {
+      if (celebration.cosmeticUnlocks?.length) {
+        void db.rpc("acknowledge_avatar_unlocks", {
+          cosmetics: celebration.cosmeticUnlocks.map((item) => item.id),
+        }).then(() => {});
+      }
       setData((current) =>
         current?.celebration === celebration
           ? { ...current, celebration: null }
@@ -238,6 +245,26 @@ export default function Dashboard({ section, memberId }) {
       );
     }, 2200);
     return () => clearTimeout(timer);
+  }, [celebration]);
+  useEffect(() => {
+    if (!celebration || celebration.cosmeticUnlocks) return;
+    let active = true;
+    async function findUnlocks() {
+      const { data: wardrobe, error } = await db.rpc("avatar_wardrobe");
+      if (!active || error) return;
+      const cosmeticUnlocks = wardrobe.filter(
+        (item) => item.pending && item.minimum_level > 1
+          && item.minimum_level <= celebration.level,
+      );
+      if (!cosmeticUnlocks.length) return;
+      setData((current) =>
+        current?.celebration === celebration
+          ? { ...current, celebration: { ...celebration, cosmeticUnlocks } }
+          : current,
+      );
+    }
+    void findUnlocks();
+    return () => { active = false; };
   }, [celebration]);
   useEffect(() => {
     let timer;
@@ -470,12 +497,20 @@ export default function Dashboard({ section, memberId }) {
       .from("members")
       .update(fields)
       .eq("id", me)
-      .select("*")
+      .select("name,leetcode_url,neetcode_username")
       .single();
     if (error) throw error;
     updateDashboard((current) => ({
       ...current,
-      members: current.members.map((item) => (item.id === me ? member : item)),
+      members: current.members.map((item) => (item.id === me ? { ...item, ...member } : item)),
+    }));
+  }
+  function updateAvatar(appearance) {
+    updateDashboard((current) => ({
+      ...current,
+      members: current.members.map((member) =>
+        member.id === me ? { ...member, avatar_appearance: appearance } : member,
+      ),
     }));
   }
   async function describe(entry, source) {
@@ -689,7 +724,7 @@ export default function Dashboard({ section, memberId }) {
               aria-current={tab === "My profile" ? "page" : undefined}
             >
               <span aria-hidden="true">
-                <Avatar name={mine.name} />
+                <Avatar name={mine.name} appearance={mine.avatar_appearance} />
               </span>
               <span className="profile-button-label">My profile</span>
             </Link>
@@ -722,7 +757,12 @@ export default function Dashboard({ section, memberId }) {
                   timeZone: "UTC",
                 })}
               </div>
-              <h1>{pageTitle}</h1>
+              <div className={viewedMember ? "member-identity" : undefined}>
+                {viewedMember && (
+                  <Avatar name={viewedMember.name} appearance={viewedMember.avatar_appearance} size="medium" />
+                )}
+                <h1>{pageTitle}</h1>
+              </div>
             </div>
             {tab !== "My profile" && (
               <div className="heading-actions">
@@ -736,7 +776,10 @@ export default function Dashboard({ section, memberId }) {
             )}
           </div>
           {tab === "My profile" && (
-            <ProfileSettings key={mine.id} member={mine} onSave={saveProfile} />
+            <div key={mine.id}>
+              <AvatarSettings member={mine} onSave={updateAvatar} />
+              <ProfileSettings member={mine} onSave={saveProfile} />
+            </div>
           )}
           {publicView && (
             <div className="dashboard-stack">
