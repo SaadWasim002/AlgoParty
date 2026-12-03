@@ -28,6 +28,7 @@ import {
   monday,
   practiceDay,
   shift,
+  sortPracticeLogs,
   standings,
   streak,
   total,
@@ -383,12 +384,7 @@ export default function Dashboard({ section, memberId }) {
   const tab = viewedMember ? "Member profile" : section;
   const person = viewedMember || mine;
   const pageTitle = viewedMember ? viewedMember.name : section;
-  const logs = data.logs
-    .filter((l) => l.member_id === person.id)
-    .sort(
-      (a, b) =>
-        b.day.localeCompare(a.day) || Number(!!b.title) - Number(!!a.title),
-    );
+  const logs = data.logs.filter((l) => l.member_id === person.id);
   const solves = total(logs);
   const week = monday(day);
   const membersWithStreaks = data.members.map((member) => ({
@@ -453,21 +449,20 @@ export default function Dashboard({ section, memberId }) {
       ],
     }));
   }
-  async function checkDailyTarget(slot, solveId, completed) {
-    if (completed) prepareLevelUpSound();
+  async function uncheckDailyTarget(slot, solveId) {
     const { data: log, error } = await db
       .rpc("set_daily_target_check", {
         target_day: day,
         slot,
         solve_id: solveId,
-        completed,
+        completed: false,
       })
       .single();
     if (error) {
       void refreshDashboard.current?.();
       throw error;
     }
-    replaceLogs([log.id], completed ? [log] : []);
+    replaceLogs([log.id], []);
   }
   async function saveProfile(fields) {
     const { data: member, error } = await db
@@ -521,29 +516,31 @@ export default function Dashboard({ section, memberId }) {
     const existing = data.logs.find((r) => r.id === entry.id);
     if (existing && existing.member_id !== me)
       throw new Error("Only the author can edit a log.");
-    const record = {
-      ...entry,
-      member_id: me,
+    const { id, day, count, topic, difficulty } = entry;
+    const fields = {
+      day,
+      count,
+      topic,
+      difficulty,
       url: entry.url.trim().replace(/[/]$/, ""),
       title: entry.title.trim(),
     };
     if (
       !remove &&
-      record.url &&
+      fields.url &&
       data.logs.some(
-        (l) => l.member_id === me && l.id !== record.id && l.url === record.url,
+        (l) => l.member_id === me && l.id !== id && l.url === fields.url,
       )
     )
       throw new Error("You already logged this problem.");
     if (!remove) prepareLevelUpSound();
-    const { id, member_id, daily_target_slot, ...fields } = record;
     const res = remove
       ? await db.from("logs").delete().eq("id", id).select("id").single()
       : existing
         ? await db.from("logs").update(fields).eq("id", id).select().single()
         : await db
             .from("logs")
-            .insert({ id, member_id, ...fields })
+            .insert({ id, member_id: me, ...fields })
             .select()
             .single();
     if (res.error?.code === "23505" && !remove && !existing) {
@@ -551,7 +548,7 @@ export default function Dashboard({ section, memberId }) {
       const saved = await db.from("logs").select("*").eq("id", id).maybeSingle();
       if (saved.error) throw saved.error;
       if (
-        saved.data?.member_id === member_id &&
+        saved.data?.member_id === me &&
         Object.entries(fields).every(
           ([field, value]) => saved.data[field] === value,
         )
@@ -565,7 +562,7 @@ export default function Dashboard({ section, memberId }) {
   }
   const publicView = tab === "Overview" || tab === "Member profile";
   function history(limit, brief = false) {
-    const rows = logs.slice(0, limit);
+    const rows = sortPracticeLogs(logs, { recent: brief }).slice(0, limit);
     return (
       <section className="panel">
         <div className={brief ? "panelhead panelhead-divided" : "panelhead"}>
@@ -845,7 +842,8 @@ export default function Dashboard({ section, memberId }) {
                     targets={data.targets}
                     me={me}
                     onSave={saveDailyTarget}
-                    onCheck={checkDailyTarget}
+                    onLog={() => setEditor({ checklist: true })}
+                    onUncheck={uncheckDailyTarget}
                   />
                   <div className="dashboard-columns">
                     {history(3, true)}
@@ -924,6 +922,7 @@ export default function Dashboard({ section, memberId }) {
           <LogEditor
             row={editor.id ? editor : null}
             source={editor.source}
+            checklist={editor.checklist}
             day={day}
             onClose={() => setEditor(null)}
             onSave={(entry) =>

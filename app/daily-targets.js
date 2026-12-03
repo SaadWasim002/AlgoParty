@@ -14,7 +14,8 @@ export default function DailyTargets({
   targets,
   me,
   onSave,
-  onCheck,
+  onLog,
+  onUncheck,
 }) {
   const myTarget = targets.find(
     (target) => target.member_id === me,
@@ -29,7 +30,6 @@ export default function DailyTargets({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const saving = useRef(false);
-  const pendingIds = useRef(new Map());
   const disclosureButton = useRef(null);
   const editButton = useRef(null);
   const targetInput = draft ?? myTarget ?? suggestedTarget;
@@ -79,21 +79,6 @@ export default function DailyTargets({
     } else if (!myTarget) {
       setEditing(true);
     }
-  }
-
-  function toggle(slot, previousId, completed) {
-    run(async () => {
-      const id =
-        previousId ?? pendingIds.current.get(slot) ?? crypto.randomUUID();
-      if (completed) pendingIds.current.set(slot, id);
-      try {
-        await onCheck(slot, id, completed);
-      } catch (error) {
-        if (error.code === "P0001") pendingIds.current.delete(slot);
-        throw error;
-      }
-      pendingIds.current.delete(slot);
-    });
   }
 
   return (
@@ -225,9 +210,11 @@ export default function DailyTargets({
                     disabled={fromPracticeLog}
                     aria-disabled={busy || undefined}
                     aria-label={`Question ${slot}${fromPracticeLog ? " (from practice log)" : ""}`}
-                    onChange={(event) =>
-                      toggle(slot, solveId, event.target.checked)
-                    }
+                    onChange={(event) => {
+                      if (saving.current) return;
+                      if (event.target.checked) onLog();
+                      else if (solveId) run(() => onUncheck(slot, solveId));
+                    }}
                   />
                 );
               })}

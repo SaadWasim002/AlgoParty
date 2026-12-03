@@ -6,9 +6,42 @@ import {
   monday,
   practiceDay,
   shift,
+  sortPracticeLogs,
   standings,
   streak,
 } from "../lib/stats.mjs";
+
+test("recent practice puts new submissions first, including checklist solves and backdated logs", () => {
+  const logs = [
+    { id: "legacy", day: "2026-12-03", created_at: null },
+    {
+      id: "manual",
+      day: "2026-12-03",
+      title: "Two Sum",
+      created_at: "2026-12-03T10:00:00Z",
+    },
+    {
+      id: "checkbox",
+      day: "2026-12-03",
+      title: "",
+      created_at: "2026-12-03T11:00:00Z",
+    },
+    {
+      id: "backdated",
+      day: "2026-12-02",
+      created_at: "2026-12-03T12:00:00Z",
+    },
+  ];
+  assert.deepEqual(
+    sortPracticeLogs(logs, { recent: true }).map((log) => log.id),
+    ["backdated", "checkbox", "manual", "legacy"],
+  );
+  assert.deepEqual(
+    sortPracticeLogs(logs).map((log) => log.id),
+    ["checkbox", "manual", "legacy", "backdated"],
+  );
+  assert.equal(logs[0].id, "legacy");
+});
 
 test("the practice day changes at 5:30 AM IST", () => {
   assert.equal(practiceDay(new Date("2026-12-02T00:00:00+05:30")), "2026-12-01");

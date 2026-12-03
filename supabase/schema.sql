@@ -132,6 +132,22 @@ create unique index logs_by_daily_target_slot on public.logs(member_id, day, dai
 revoke insert on public.logs from authenticated;
 grant insert(id, member_id, day, count, title, topic, url, difficulty) on public.logs to authenticated;
 
+alter table public.logs add column created_at timestamptz default clock_timestamp();
+
+-- Older editors send the timestamp back when saving an edit.
+create function public.preserve_log_created_at() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.created_at := old.created_at;
+  return new;
+end;
+$$;
+revoke all on function public.preserve_log_created_at() from public, anon, authenticated;
+create trigger preserve_log_created_at before update of created_at on public.logs
+  for each row when (old.created_at is distinct from new.created_at)
+  execute function public.preserve_log_created_at();
+grant update(created_at) on public.logs to authenticated;
+
 -- Editing a checklist solve in the practice log turns it into a regular solve.
 create function public.detach_daily_target_slot() returns trigger
 language plpgsql set search_path = '' as $$

@@ -586,7 +586,15 @@ function DeleteConfirmation({ row, onCancel, onConfirm, onDeleted }) {
   );
 }
 
-export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
+export function LogEditor({
+  row,
+  source,
+  checklist,
+  day,
+  onClose,
+  onSave,
+  onDelete,
+}) {
   const dialog = useRef(null);
   useEffect(() => {
     dialog.current.showModal();
@@ -682,7 +690,7 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
           <label>
             Date
             <input
-              disabled={!!source}
+              disabled={!!source || checklist}
               autoFocus
               type="date"
               value={entry.day}
@@ -694,7 +702,7 @@ export function LogEditor({ row, source, day, onClose, onSave, onDelete }) {
           <label>
             Problems solved
             <input
-              disabled={!!source}
+              disabled={!!source || checklist}
               type="number"
               min="1"
               max={entry.url || entry.title ? 1 : 500}
