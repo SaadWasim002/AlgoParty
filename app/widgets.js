@@ -50,16 +50,9 @@ const DSA_TOPICS = [
   "Math",
 ];
 
-export function Avatar({ name, index = 0, level }) {
-  const levelLabel = level == null ? undefined : `Level ${level}`;
+export function Avatar({ name, index = 0 }) {
   return (
-    <span
-      className={`avatar tone${index % 5}${levelLabel ? " avatar-leveled" : ""}`}
-      role={levelLabel ? "img" : undefined}
-      aria-label={levelLabel}
-      title={levelLabel}
-    >
-      {levelLabel && <span className="avatar-level">{level}</span>}
+    <span className={"avatar tone" + (index % 5)}>
       {name
         .trim()
         .split(/\s+/)
@@ -483,10 +476,11 @@ export function Board({ list, onPick, me }) {
                 String(m.rank).padStart(2, "0")
               )}
             </span>
-            <Avatar name={m.name} index={i} level={m.level} />
+            <Avatar name={m.name} index={i} />
             <span className="membername">
               {m.name}
               {m.id === me && <small>you</small>}
+              <span className="member-level">Level {m.level}</span>
             </span>
             <span className="board-metrics">
               <span
