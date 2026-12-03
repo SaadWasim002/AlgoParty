@@ -1,6 +1,43 @@
 "use client";
 import { useState } from "react";
-import { normalizeLeetcodeUrl } from "../lib/profile.mjs";
+import {
+  neetcodeProfileUrl,
+  normalizeLeetcodeUrl,
+  normalizeNeetcodeUsername,
+} from "../lib/profile.mjs";
+
+export function MemberProfileLinks({ member }) {
+  const links = [
+    { platform: "LeetCode", href: member.leetcode_url, icon: "leetcode.svg" },
+    {
+      platform: "NeetCode",
+      href: neetcodeProfileUrl(member.neetcode_username),
+      icon: "neetcode.png",
+    },
+  ];
+  return links.map(
+    ({ platform, href, icon }) =>
+      href && (
+        <a
+          key={platform}
+          className="profile-brand-link"
+          data-platform={platform}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${member.name}'s ${platform} profile (opens in a new tab)`}
+        >
+          <img
+            src={`/brands/${icon}`}
+            width="22"
+            height="22"
+            alt=""
+            aria-hidden="true"
+          />
+        </a>
+      ),
+  );
+}
 
 export default function ProfileSettings({ member, onSave }) {
   const [name, setName] = useState(member.name);
@@ -15,11 +52,14 @@ export default function ProfileSettings({ member, onSave }) {
     if (busy) return;
     const fields = {};
     const displayName = name.trim();
-    const neetcodeUsername = username.trim();
     if (!displayName || displayName.length > 40)
       fields.name = "Enter a display name between 1 and 40 characters.";
-    if (!/^[A-Za-z0-9_.-]{0,80}$/.test(neetcodeUsername))
-      fields.username = "Use up to 80 letters, numbers, underscores, periods, or hyphens.";
+    let neetcodeUsername = "";
+    try {
+      neetcodeUsername = normalizeNeetcodeUsername(username);
+    } catch (error) {
+      fields.username = error.message;
+    }
     let leetcodeUrl = "";
     try {
       leetcodeUrl = normalizeLeetcodeUrl(link);
@@ -95,10 +135,11 @@ export default function ProfileSettings({ member, onSave }) {
         </label>
         <p id="profile-link-help">Clear the link and save to remove it.</p>
         <label>
-          NeetCode username (optional)
+          NeetCode username or profile link (optional)
           <input
             value={username}
-            maxLength={80}
+            maxLength={200}
+            placeholder="https://neetcode.io/user/your-name"
             disabled={busy}
             autoCapitalize="none"
             spellCheck={false}

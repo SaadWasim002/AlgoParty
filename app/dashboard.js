@@ -36,7 +36,7 @@ import {
 import { Avatar, Board, Chart, DifficultyChart, LogEditor } from "./widgets";
 import ProgressBanner, { LevelUpNotice } from "./progress-banner";
 import { useLevelUpSound } from "./use-level-up-sound";
-import ProfileSettings from "./profile";
+import ProfileSettings, { MemberProfileLinks } from "./profile";
 import DailyTargets, { PartyDailyTargets } from "./daily-targets";
 import PartyQuestCelebration from "./party-quest-celebration";
 const tabs = [
@@ -723,26 +723,8 @@ export default function Dashboard({ section, memberId }) {
               </div>
               <div className="section-title">
                 <h1>{pageTitle}</h1>
-                {tab === "Member profile" && person.leetcode_url && (
-                  <a
-                    className="leetcode-link"
-                    href={person.leetcode_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={
-                      "Open " +
-                      person.name +
-                      "'s LeetCode profile (opens in a new tab)"
-                    }
-                  >
-                    <img
-                      src="/brands/leetcode.svg"
-                      width="22"
-                      height="22"
-                      alt=""
-                      aria-hidden="true"
-                    />
-                  </a>
+                {tab === "Member profile" && (
+                  <MemberProfileLinks member={person} />
                 )}
               </div>
             </div>
@@ -754,11 +736,6 @@ export default function Dashboard({ section, memberId }) {
           </div>
           {tab === "My profile" && (
             <ProfileSettings key={mine.id} member={mine} onSave={saveProfile} />
-          )}
-          {tab === "Member profile" && person.neetcode_username && (
-            <p className="member-link">
-              NeetCode username · {person.neetcode_username}
-            </p>
           )}
           {publicView && (
             <div className="dashboard-stack">

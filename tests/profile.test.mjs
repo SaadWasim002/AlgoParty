@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeLeetcodeUrl } from "../lib/profile.mjs";
+import {
+  neetcodeProfileUrl,
+  normalizeLeetcodeUrl,
+  normalizeNeetcodeUsername,
+} from "../lib/profile.mjs";
 
 test("canonicalizes current and legacy LeetCode links", () => {
   assert.equal(
@@ -31,4 +35,33 @@ test("rejects other domains, code links, and unsafe or malformed URLs", () => {
     "https://leetcode.com/u/a%20b",
   ])
     assert.throws(() => normalizeLeetcodeUrl(value), /profile link/);
+});
+
+test("accepts a NeetCode username or profile link and preserves its case", () => {
+  const name = "TwilightZoroark283";
+  const link = "https://neetcode.io/user/TwilightZoroark283";
+  assert.equal(normalizeNeetcodeUsername(name), name);
+  assert.equal(normalizeNeetcodeUsername(link), name);
+  assert.equal(
+    normalizeNeetcodeUsername(" www.neetcode.io/user/friend_1/?tab=activity "),
+    "friend_1",
+  );
+  assert.equal(neetcodeProfileUrl(name), link);
+  assert.equal(normalizeNeetcodeUsername(" "), "");
+  assert.equal(neetcodeProfileUrl(""), "");
+});
+
+test("rejects non-profile links and unsafe NeetCode usernames", () => {
+  for (const value of [
+    "https://neetcode.io.example.com/user/friend",
+    "https://other@neetcode.io/user/friend",
+    "https://neetcode.io/problems/two-sum",
+    "https://neetcode.io/user/friend/activity",
+    "https://neetcode.io/user/..",
+    "..",
+    "a".repeat(81),
+  ]) {
+    assert.throws(() => normalizeNeetcodeUsername(value), /NeetCode username/);
+  }
+  assert.equal(neetcodeProfileUrl(".."), "");
 });

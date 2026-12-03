@@ -265,13 +265,6 @@ nav button.selected svg {
 .profile-settings #profile-link-help {
   margin-bottom: 16px;
 }
-.member-link {
-  margin-bottom: 16px;
-  overflow-wrap: anywhere;
-}
-.member-link a {
-  color: var(--violet);
-}
 .heading-title,
 .section-title h1 {
   min-width: 0;
@@ -284,7 +277,7 @@ nav button.selected svg {
 .section-title h1 {
   overflow-wrap: anywhere;
 }
-.leetcode-link {
+.profile-brand-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -294,10 +287,13 @@ nav button.selected svg {
   border-radius: 6px;
   text-decoration: none;
 }
-.leetcode-link:hover {
+.profile-brand-link:hover {
+  background: #efe5fa;
+}
+.profile-brand-link[data-platform="LeetCode"]:hover {
   background: #ffedcc;
 }
-.leetcode-link img {
+.profile-brand-link img {
   flex-shrink: 0;
 }
 .content {
