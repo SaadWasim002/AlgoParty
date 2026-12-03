@@ -1154,8 +1154,7 @@ a.textbtn:hover {
   font-size: 14px;
   margin: 18px 0 10px;
 }
-.gate,
-.overlay {
+.gate {
   display: grid;
   place-items: center;
   min-height: 100vh;
@@ -1203,21 +1202,20 @@ input[aria-invalid="true"] {
 .login .primary {
   width: 100%;
 }
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: #221c3299;
-  z-index: 5;
-  overflow: auto;
-}
 dialog {
-  position: relative;
+  position: fixed;
   border: 1px solid var(--border);
   border-radius: 14px;
   width: min(450px, 95%);
   padding: 23px;
   box-shadow: 0 16px 80px #21172d33;
   color: var(--ink);
+}
+.practice-editor {
+  overscroll-behavior: contain;
+}
+.practice-editor::backdrop {
+  background: #221c3299;
 }
 .quest-celebration {
   width: min(390px, calc(100% - 32px));

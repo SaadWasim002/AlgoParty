@@ -918,19 +918,17 @@ export default function Dashboard({ section, memberId }) {
         />
       )}
       {editor && (
-        <div className="overlay">
-          <LogEditor
-            row={editor.id ? editor : null}
-            source={editor.source}
-            checklist={editor.checklist}
-            day={day}
-            onClose={() => setEditor(null)}
-            onSave={(entry) =>
-              editor.source ? describe(entry, editor.source) : persist(entry)
-            }
-            onDelete={(entry) => persist(entry, true)}
-          />
-        </div>
+        <LogEditor
+          row={editor.id ? editor : null}
+          source={editor.source}
+          checklist={editor.checklist}
+          day={day}
+          onClose={() => setEditor(null)}
+          onSave={(entry) =>
+            editor.source ? describe(entry, editor.source) : persist(entry)
+          }
+          onDelete={(entry) => persist(entry, true)}
+        />
       )}
     </div>
   );

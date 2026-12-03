@@ -650,6 +650,7 @@ export function LogEditor({
   return (
     <dialog
       ref={dialog}
+      className="practice-editor"
       aria-labelledby="edit-title"
       onCancel={(e) => {
         e.preventDefault();
