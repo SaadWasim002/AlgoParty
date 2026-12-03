@@ -710,7 +710,7 @@ export default function Dashboard({ section, memberId }) {
               </button>
             </div>
           )}
-          <div className="heading">
+          <div className={viewedMember ? "heading member-heading" : "heading"}>
             <div className="heading-title">
               <div className="date">
                 <CalendarDays size={14} />
@@ -721,17 +721,17 @@ export default function Dashboard({ section, memberId }) {
                   timeZone: "UTC",
                 })}
               </div>
-              <div className="section-title">
-                <h1>{pageTitle}</h1>
-                {tab === "Member profile" && (
-                  <MemberProfileLinks member={person} />
-                )}
-              </div>
+              <h1>{pageTitle}</h1>
             </div>
             {tab !== "My profile" && (
-              <button className="primary" onClick={() => setEditor({})}>
-                <Plus size={18} /> Log practice
-              </button>
+              <div className="heading-actions">
+                {viewedMember && <MemberProfileLinks member={viewedMember} />}
+                {own && (
+                  <button className="primary" onClick={() => setEditor({})}>
+                    <Plus size={18} /> Log practice
+                  </button>
+                )}
+              </div>
             )}
           </div>
           {tab === "My profile" && (

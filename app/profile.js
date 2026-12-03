@@ -29,11 +29,12 @@ export function MemberProfileLinks({ member }) {
         >
           <img
             src={`/brands/${icon}`}
-            width="22"
-            height="22"
+            width="20"
+            height="20"
             alt=""
             aria-hidden="true"
           />
+          <span className="profile-brand-label">{platform}</span>
         </a>
       ),
   );
