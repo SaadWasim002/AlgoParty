@@ -971,6 +971,22 @@ nav button.selected svg {
   display: inline-grid;
   place-items: center;
 }
+.avatar-leveled {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  align-content: center;
+  gap: 1px;
+  line-height: 14px;
+}
+.avatar-level {
+  padding: 0 3px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 65%);
+  font-size: 10px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .tone0 {
   background: #e6dbf8;
   color: #69418d;

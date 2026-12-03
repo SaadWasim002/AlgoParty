@@ -387,16 +387,17 @@ export default function Dashboard({ section, memberId }) {
   const logs = data.logs.filter((l) => l.member_id === person.id);
   const solves = total(logs);
   const week = monday(day);
-  const membersWithStreaks = data.members.map((member) => ({
-    ...member,
-    currentStreak: streak(
-      data.logs.filter((log) => log.member_id === member.id),
-      day,
-    ),
-  }));
-  const weekly = standings(membersWithStreaks, data.logs, week);
+  const leaderboardMembers = data.members.map((member) => {
+    const memberLogs = data.logs.filter((log) => log.member_id === member.id);
+    return {
+      ...member,
+      currentStreak: streak(memberLogs, day),
+      level: progression(totalXp(memberLogs)).level,
+    };
+  });
+  const weekly = standings(leaderboardMembers, data.logs, week);
   const board = standings(
-    membersWithStreaks,
+    leaderboardMembers,
     data.logs,
     period === "Week" ? week : period === "Month" ? monthStart(day) : "",
   );
