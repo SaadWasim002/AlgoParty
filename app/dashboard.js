@@ -35,16 +35,13 @@ import {
 } from "../lib/stats.mjs";
 import { Board, Chart, DifficultyChart, LogEditor } from "./widgets";
 import Avatar from "./avatar";
-import AvatarSettings from "./avatar-wardrobe";
 import ProgressBanner, { LevelUpNotice } from "./progress-banner";
 import { useLevelUpSound } from "./use-level-up-sound";
-import ProfileSettings, { MemberProfileLinks } from "./profile";
+import MemberProfile from "./profile";
 import DailyTargets, { PartyDailyTargets } from "./daily-targets";
 import PartyQuestCelebration from "./party-quest-celebration";
 import {
   AchievementCelebration,
-  Achievements,
-  FeaturedAchievement,
   useAchievementCollection,
 } from "./achievements";
 const tabs = [
@@ -239,7 +236,7 @@ export default function Dashboard({ section, memberId }) {
     [day, setDay] = useState("");
   const [period, setPeriod] = useState("Week"),
     [editor, setEditor] = useState(null);
-  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
   const [postponedBadges, setPostponedBadges] = useState(null);
   const me = session?.user.id;
@@ -446,8 +443,10 @@ export default function Dashboard({ section, memberId }) {
   const viewedMember = data.members.find((member) => member.id === memberId);
   const tab = viewedMember ? "Member profile" : section;
   const person = viewedMember || mine;
-  const pageTitle = viewedMember ? viewedMember.name : section;
+  const pageTitle = viewedMember?.name ?? section;
   const logs = data.logs.filter((l) => l.member_id === person.id);
+  const profileProgress = progression(totalXp(logs));
+  const showProfile = Boolean(viewedMember) || tab === "My profile";
   const solves = total(logs);
   const week = monday(day);
   const leaderboardMembers = data.members.map((member) => {
@@ -470,9 +469,6 @@ export default function Dashboard({ section, memberId }) {
   const groupTarget = 30;
   const own = person.id === me;
   const profileAchievements = own ? ownAchievements : friendAchievements;
-  const featuredBadge = profileAchievements.items.find(
-    (badge) => badge.featured,
-  );
   function updateDashboard(update) {
     localRevision.current++;
     setData((current) =>
@@ -820,7 +816,7 @@ export default function Dashboard({ section, memberId }) {
             </button>
           </div>
         </header>
-        <div className="content">
+        <div className={showProfile ? "content profile-content" : "content"}>
           {error && !editor && (
             <div className="dashboard-refresh-error">
               <p role="alert">{error}</p>
@@ -833,59 +829,48 @@ export default function Dashboard({ section, memberId }) {
               </button>
             </div>
           )}
-          <div className={viewedMember ? "heading member-heading" : "heading"}>
-            <div className="heading-title">
-              <div className="date">
-                <CalendarDays size={14} />
-                {new Date(day + "T12:00Z").toLocaleDateString("en-US", {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                  timeZone: "UTC",
-                })}
-              </div>
-              {viewedMember ? (
-                <div className="member-identity">
-                  <Avatar
-                    name={viewedMember.name}
-                    appearance={viewedMember.avatar_appearance}
-                    size="medium"
-                  />
-                  <div>
-                    <h1>{pageTitle}</h1>
-                    <FeaturedAchievement badge={featuredBadge} />
+          {showProfile ? (
+            <MemberProfile
+              key={tab + person.id}
+              member={person}
+              progress={profileProgress}
+              collection={profileAchievements}
+              own={own}
+              settings={tab === "My profile"}
+              actions={
+                viewedMember &&
+                own && (
+                  <div className="profile-actions">
+                    <button className="primary" onClick={() => setEditor({})}>
+                      <Plus size={18} /> Log practice
+                    </button>
                   </div>
+                )
+              }
+              onSaveProfile={saveProfile}
+              onSaveAvatar={updateAvatar}
+              onFeature={featureBadge}
+              onDialogChange={setProfileDialogOpen}
+            />
+          ) : (
+            <div className="heading">
+              <div className="heading-title">
+                <div className="date">
+                  <CalendarDays size={14} />
+                  {new Date(day + "T12:00Z").toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    timeZone: "UTC",
+                  })}
                 </div>
-              ) : (
-                <h1>{pageTitle}</h1>
-              )}
-            </div>
-            {tab !== "My profile" && (
-              <div className="heading-actions">
-                {viewedMember && <MemberProfileLinks member={viewedMember} />}
-                {own && (
-                  <button className="primary" onClick={() => setEditor({})}>
-                    <Plus size={18} /> Log practice
-                  </button>
-                )}
+                <h1>{section}</h1>
               </div>
-            )}
-          </div>
-          {tab === "My profile" && (
-            <div key={mine.id}>
-              <AvatarSettings
-                member={mine}
-                onSave={updateAvatar}
-                onEditingChange={setWardrobeOpen}
-              >
-                <FeaturedAchievement badge={featuredBadge} />
-              </AvatarSettings>
-              <ProfileSettings member={mine} onSave={saveProfile} />
-              <Achievements
-                collection={ownAchievements}
-                own
-                onFeature={featureBadge}
-              />
+              <div className="heading-actions">
+                <button className="primary" onClick={() => setEditor({})}>
+                  <Plus size={18} /> Log practice
+                </button>
+              </div>
             </div>
           )}
           {publicView && (
@@ -894,7 +879,7 @@ export default function Dashboard({ section, memberId }) {
                 label={
                   own ? "Your level" : person.name.split(" ")[0] + "’s level"
                 }
-                progress={progression(totalXp(logs))}
+                progress={profileProgress}
                 celebration={own ? celebration : null}
               />
               <div className="stats">
@@ -979,14 +964,7 @@ export default function Dashboard({ section, memberId }) {
                   </div>
                 </>
               ) : (
-                <>
-                  <Achievements
-                    collection={profileAchievements}
-                    own={own}
-                    onFeature={featureBadge}
-                  />
-                  {history(4, true)}
-                </>
+                history(4, true)
               )}
             </div>
           )}
@@ -1044,24 +1022,27 @@ export default function Dashboard({ section, memberId }) {
         </div>
       </main>
       <LevelUpNotice celebration={holdLevelNotice ? null : celebration} />
-      {pendingBadges.length > 0 && !editor && !wardrobeOpen && !questOpen && (
-        <AchievementCelebration
-          key={me}
-          badges={pendingBadges}
-          levelUp={celebration}
-          onDismiss={dismissBadges}
-          onLater={(ids) => {
-            setPostponedBadges((previous) => ({
-              me,
-              ids: [...(previous?.me === me ? previous.ids : []), ...ids],
-            }));
-            finishBadgeCelebration();
-          }}
-        />
-      )}
+      {pendingBadges.length > 0 &&
+        !editor &&
+        !profileDialogOpen &&
+        !questOpen && (
+          <AchievementCelebration
+            key={me}
+            badges={pendingBadges}
+            levelUp={celebration}
+            onDismiss={dismissBadges}
+            onLater={(ids) => {
+              setPostponedBadges((previous) => ({
+                me,
+                ids: [...(previous?.me === me ? previous.ids : []), ...ids],
+              }));
+              finishBadgeCelebration();
+            }}
+          />
+        )}
       {weekGroup >= groupTarget &&
         !editor &&
-        !wardrobeOpen &&
+        !profileDialogOpen &&
         (questOpen || (!holdLevelNotice && !celebration)) && (
           <PartyQuestCelebration
             key={me + week}

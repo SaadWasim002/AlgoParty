@@ -1,12 +1,20 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Palette, Pencil, X } from "lucide-react";
 import {
   neetcodeProfileUrl,
   normalizeLeetcodeUrl,
   normalizeNeetcodeUsername,
 } from "../lib/profile.mjs";
+import Avatar from "./avatar";
+import Wardrobe from "./avatar-wardrobe";
+import {
+  AchievementDetails,
+  Achievements,
+  FeaturedAchievement,
+} from "./achievements";
 
-export function MemberProfileLinks({ member }) {
+function MemberProfileLinks({ member }) {
   const links = [
     { platform: "LeetCode", href: member.leetcode_url, icon: "leetcode.svg" },
     {
@@ -14,10 +22,11 @@ export function MemberProfileLinks({ member }) {
       href: neetcodeProfileUrl(member.neetcode_username),
       icon: "neetcode.png",
     },
-  ];
-  return links.map(
-    ({ platform, href, icon }) =>
-      href && (
+  ].filter(({ href }) => href);
+  if (!links.length) return null;
+  return (
+    <div className="profile-links">
+      {links.map(({ platform, href, icon }) => (
         <a
           key={platform}
           className="profile-brand-link"
@@ -34,19 +43,201 @@ export function MemberProfileLinks({ member }) {
             alt=""
             aria-hidden="true"
           />
-          <span className="profile-brand-label">{platform}</span>
+          <span>{platform}</span>
+          <ArrowUpRight size={13} aria-hidden="true" />
         </a>
-      ),
+      ))}
+    </div>
   );
 }
 
-export default function ProfileSettings({ member, onSave }) {
+export default function MemberProfile({
+  member,
+  progress,
+  collection,
+  own,
+  settings,
+  actions,
+  onSaveProfile,
+  onSaveAvatar,
+  onFeature,
+  onDialogChange,
+}) {
+  const [dialog, setDialog] = useState(null);
+  const [notice, setNotice] = useState("");
+  const featured = collection.items.find((badge) => badge.featured);
+  const selectedBadge = collection.items.find(
+    (badge) => badge.id === dialog?.badgeId,
+  );
+  const dialogOpen =
+    dialog?.type === "badge" ? Boolean(selectedBadge) : Boolean(dialog);
+  const Name = settings ? "h2" : "h1";
+  const returnFocus = useRef(null);
+
+  useEffect(() => {
+    if (!dialogOpen) return;
+    onDialogChange(true);
+    return () => onDialogChange(false);
+  }, [dialogOpen, onDialogChange]);
+
+  function openDialog(next, trigger) {
+    returnFocus.current = trigger;
+    setNotice("");
+    setDialog(next);
+  }
+
+  function closeDialog() {
+    setDialog(null);
+    requestAnimationFrame(() => {
+      const trigger = returnFocus.current;
+      if (trigger?.isConnected) trigger.focus();
+      else document.getElementById("profile-achievements")?.focus();
+    });
+  }
+
+  return (
+    <div className="profile-page">
+      {settings && (
+        <div className="heading profile-page-heading">
+          <h1>My profile</h1>
+        </div>
+      )}
+      <section
+        className="panel profile-header"
+        aria-labelledby="profile-member-name"
+      >
+        <div className="profile-header-row">
+          <div className="profile-identity">
+            <Avatar
+              name={member.name}
+              appearance={member.avatar_appearance}
+              size="profile"
+            />
+            <div className="profile-identity-copy">
+              <Name id="profile-member-name">{member.name}</Name>
+              <p className="profile-progress">
+                <strong>Level {progress.level}</strong>
+                <span>{progress.xp.toLocaleString()} XP</span>
+              </p>
+              <MemberProfileLinks member={member} />
+            </div>
+          </div>
+          {settings ? (
+            <div className="profile-actions">
+              <button
+                type="button"
+                className="secondary"
+                onClick={(event) =>
+                  openDialog({ type: "avatar" }, event.currentTarget)
+                }
+              >
+                <Palette size={16} aria-hidden="true" /> Customize avatar
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={(event) =>
+                  openDialog({ type: "edit" }, event.currentTarget)
+                }
+              >
+                <Pencil size={15} aria-hidden="true" /> Edit profile
+              </button>
+            </div>
+          ) : (
+            actions
+          )}
+        </div>
+        {featured ? (
+          <FeaturedAchievement
+            badge={featured}
+            onSelect={(event) =>
+              openDialog(
+                { type: "badge", badgeId: featured.id },
+                event.currentTarget,
+              )
+            }
+          />
+        ) : (
+          own &&
+          collection.items.length > 0 && (
+            <a
+              className="textbtn profile-choose-badge"
+              href="#profile-achievements"
+            >
+              Choose a featured badge{" "}
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          )
+        )}
+        {notice && (
+          <p className="profile-status" role="status">
+            {notice}
+          </p>
+        )}
+      </section>
+      <Achievements
+        collection={collection}
+        own={own}
+        onSelect={(badge, trigger) =>
+          openDialog({ type: "badge", badgeId: badge.id }, trigger)
+        }
+      />
+      {dialog?.type === "edit" && (
+        <ProfileSettings
+          member={member}
+          onClose={closeDialog}
+          onSave={async (fields) => {
+            await onSaveProfile(fields);
+            setNotice("Profile saved.");
+            closeDialog();
+          }}
+        />
+      )}
+      {dialog?.type === "avatar" && (
+        <Wardrobe
+          member={member}
+          onClose={closeDialog}
+          onSaved={(appearance) => {
+            onSaveAvatar(appearance);
+            setNotice("Avatar saved.");
+            closeDialog();
+          }}
+        />
+      )}
+      {selectedBadge && (
+        <AchievementDetails
+          badge={selectedBadge}
+          own={own}
+          onClose={closeDialog}
+          onFeature={async (id) => {
+            await onFeature(id);
+            setNotice(
+              id
+                ? "Featured achievement updated."
+                : "Featured achievement removed.",
+            );
+            closeDialog();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ProfileSettings({ member, onSave, onClose }) {
+  const dialog = useRef(null);
   const [name, setName] = useState(member.name);
   const [link, setLink] = useState(member.leetcode_url || "");
   const [username, setUsername] = useState(member.neetcode_username || "");
   const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState(null);
+  const [saveError, setSaveError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -68,7 +259,7 @@ export default function ProfileSettings({ member, onSave }) {
       fields.link = error.message;
     }
     setErrors(fields);
-    setNotice(null);
+    setSaveError("");
     if (Object.keys(fields).length) return;
     setBusy(true);
     try {
@@ -77,24 +268,40 @@ export default function ProfileSettings({ member, onSave }) {
         leetcode_url: leetcodeUrl,
         neetcode_username: neetcodeUsername,
       });
-      setName(displayName);
-      setLink(leetcodeUrl);
-      setUsername(neetcodeUsername);
-      setNotice({ type: "success", text: "Your profile has been updated." });
     } catch {
-      setNotice({
-        type: "error",
-        text: "We could not save your profile. Check your connection and try again.",
-      });
+      setSaveError(
+        "We could not save your profile. Check your connection and try again.",
+      );
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="panel profile-settings">
-      <h2>Profile details</h2>
-      <p>Your profile details are visible to your study group.</p>
+    <dialog
+      ref={dialog}
+      className="profile-edit-dialog"
+      aria-labelledby="edit-profile-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
+      <div className="panelhead">
+        <h2 id="edit-profile-title">Edit profile</h2>
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label="Close"
+          disabled={busy}
+          onClick={onClose}
+        >
+          <X size={19} />
+        </button>
+      </div>
+      <p className="profile-edit-help">
+        Your profile details are visible to your study group.
+      </p>
       <form onSubmit={submit} noValidate aria-busy={busy}>
         <label>
           Display name
@@ -103,6 +310,7 @@ export default function ProfileSettings({ member, onSave }) {
             value={name}
             maxLength={40}
             required
+            autoFocus
             disabled={busy}
             onChange={(event) => setName(event.target.value)}
             aria-invalid={!!errors.name}
@@ -146,7 +354,9 @@ export default function ProfileSettings({ member, onSave }) {
             spellCheck={false}
             onChange={(event) => setUsername(event.target.value)}
             aria-invalid={!!errors.username}
-            aria-describedby={errors.username ? "neetcode-username-error" : undefined}
+            aria-describedby={
+              errors.username ? "neetcode-username-error" : undefined
+            }
           />
           {errors.username && (
             <span className="field-error" id="neetcode-username-error">
@@ -154,20 +364,25 @@ export default function ProfileSettings({ member, onSave }) {
             </span>
           )}
         </label>
-        {notice && (
-          <p
-            className={"auth-notice " + notice.type}
-            role={notice.type === "error" ? "alert" : "status"}
-          >
-            {notice.text}
+        {saveError && (
+          <p className="field-error" role="alert">
+            {saveError}
           </p>
         )}
         <div className="actions">
+          <button
+            className="secondary"
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+          >
+            Cancel
+          </button>
           <button className="primary" disabled={busy}>
             {busy ? "Saving…" : "Save profile"}
           </button>
         </div>
       </form>
-    </section>
+    </dialog>
   );
 }

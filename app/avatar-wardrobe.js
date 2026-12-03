@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Lock, Palette, X } from "lucide-react";
+import { Lock, X } from "lucide-react";
 import { db } from "../lib/client";
 import { dataErrorMessage } from "../lib/data-feedback.mjs";
 import Avatar, { defaultAppearance } from "./avatar";
@@ -11,7 +11,7 @@ const categories = [
   ["accessory", "Accessory"],
 ];
 
-function Wardrobe({ member, onClose, onSaved }) {
+export default function Wardrobe({ member, onClose, onSaved }) {
   const dialog = useRef(null);
   const saved = member.avatar_appearance ?? defaultAppearance;
   const [draft, setDraft] = useState(saved);
@@ -222,49 +222,5 @@ function Wardrobe({ member, onClose, onSaved }) {
         </div>
       </form>
     </dialog>
-  );
-}
-
-export default function AvatarSettings({ member, onSave, onEditingChange, children }) {
-  const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(false);
-  useEffect(() => {
-    if (!editing) return;
-    onEditingChange(true);
-    return () => onEditingChange(false);
-  }, [editing, onEditingChange]);
-  function open() {
-    setSaved(false);
-    setEditing(true);
-  }
-  return (
-    <section className="panel profile-settings avatar-settings">
-      <div className="avatar-settings-identity">
-        <Avatar
-          name={member.name}
-          appearance={member.avatar_appearance}
-          size="medium"
-        />
-        <div>
-          <h2>{member.name}</h2>
-          {children}
-          {saved && <p role="status">Avatar saved.</p>}
-        </div>
-      </div>
-      <button type="button" className="secondary" onClick={open}>
-        <Palette size={16} aria-hidden="true" /> Customize avatar
-      </button>
-      {editing && (
-        <Wardrobe
-          member={member}
-          onClose={() => setEditing(false)}
-          onSaved={(appearance) => {
-            onSave(appearance);
-            setEditing(false);
-            setSaved(true);
-          }}
-        />
-      )}
-    </section>
   );
 }

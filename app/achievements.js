@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  ChevronRight,
   Flame,
   Footprints,
   Layers,
@@ -103,92 +104,67 @@ function BadgeIcon({ badge }) {
   );
 }
 
-export function FeaturedAchievement({ badge }) {
-  if (!badge) return null;
+export function FeaturedAchievement({ badge, onSelect }) {
   return (
-    <span className="featured-achievement" title={badge.description}>
+    <button type="button" className="featured-achievement" onClick={onSelect}>
       <BadgeIcon badge={badge} />
-      {badge.title}
-    </span>
+      <span className="featured-achievement-copy">
+        <small>Featured achievement</small>
+        <strong>{badge.title}</strong>
+        <span>{badge.description}</span>
+      </span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </button>
   );
 }
 
-export function Achievements({ collection, own, onFeature }) {
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(null);
+export function Achievements({ collection, own, onSelect }) {
   const { items, error, loading } = collection;
 
-  async function feature(badge) {
-    setBusy(true);
-    setNotice(null);
-    try {
-      await onFeature(badge.featured ? null : badge.id);
-      setNotice({
-        text: badge.featured
-          ? "Featured badge removed."
-          : `${badge.title} is now featured.`,
-      });
-    } catch (error) {
-      setNotice({
-        error: true,
-        text: dataErrorMessage(
-          error,
-          "Could not update your showcased badge. Try again.",
-        ),
-      });
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <section className="panel achievements-panel" aria-label="Achievements">
+    <section
+      className="panel achievements-panel"
+      id="profile-achievements"
+      aria-labelledby="achievements-title"
+      tabIndex={-1}
+    >
       <div className="panelhead">
-        <h2>
+        <h2 id="achievements-title">
           <Medal aria-hidden="true" /> Achievements
         </h2>
+        {((!loading && !error) || items.length > 0) && (
+          <span className="achievement-count">{items.length} earned</span>
+        )}
       </div>
       {error && (
         <div className="achievement-feedback">
           <p className="field-error" role="alert">
-            {error}
+            Achievements couldn’t load.
           </p>
           <button type="button" className="textbtn" onClick={collection.retry}>
-            Try again
+            Retry
           </button>
         </div>
       )}
       {items.length > 0 ? (
-        <ul className="achievement-list">
+        <ul
+          className="achievement-collection"
+          data-grid={items.length >= 3 || undefined}
+        >
           {items.map((badge) => (
-            <li className="achievement-card" key={badge.id}>
-              <BadgeIcon badge={badge} />
-              <div className="achievement-card-copy">
-                <h3>{badge.title}</h3>
-                <p>{badge.description}</p>
-                {badge.reward_label && (
-                  <small>Reward · {badge.reward_label}</small>
-                )}
-              </div>
-              {own ? (
-                <button
-                  type="button"
-                  className="textbtn"
-                  disabled={busy}
-                  onClick={() => feature(badge)}
-                  aria-label={
-                    badge.featured
-                      ? `Remove ${badge.title} from showcase`
-                      : `Showcase ${badge.title}`
-                  }
-                >
-                  {badge.featured ? "Remove from showcase" : "Showcase"}
-                </button>
-              ) : (
-                badge.featured && (
-                  <small className="achievement-featured-label">Featured</small>
-                )
-              )}
+            <li className="achievement-tile" key={badge.id}>
+              <button
+                type="button"
+                onClick={(event) => onSelect(badge, event.currentTarget)}
+              >
+                <BadgeIcon badge={badge} />
+                <span className="achievement-tile-copy">
+                  <strong>{badge.title}</strong>
+                  <span>{badge.description}</span>
+                  {badge.featured && <small>Featured</small>}
+                </span>
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
             </li>
           ))}
         </ul>
@@ -199,21 +175,101 @@ export function Achievements({ collection, own, onFeature }) {
       ) : (
         !error && (
           <p className="achievement-empty">
+            <Medal size={18} aria-hidden="true" />
             {own
               ? "Your achievements will appear here as you practice."
-              : "This member’s achievements will appear here."}
+              : "No achievements earned yet."}
           </p>
         )
       )}
-      {notice && (
-        <p
-          className={notice.error ? "field-error" : "achievement-status"}
-          role={notice.error ? "alert" : "status"}
-        >
-          {notice.text}
+    </section>
+  );
+}
+
+export function AchievementDetails({ badge, own, onClose, onFeature }) {
+  const dialog = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  async function feature() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await onFeature(badge.featured ? null : badge.id);
+    } catch (error) {
+      setError(
+        dataErrorMessage(
+          error,
+          "Could not update your showcased badge. Try again.",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className="achievement-dialog achievement-details"
+      aria-labelledby="achievement-details-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
+      <div className="achievement-dialog-hero">
+        <BadgeIcon badge={badge} />
+        <h2 id="achievement-details-title">{badge.title}</h2>
+        <p>{badge.description}</p>
+      </div>
+      {badge.reward_label && (
+        <div className="achievement-reward">
+          <Sparkles size={17} aria-hidden="true" />
+          <div>
+            <small>Cosmetic reward</small>
+            <strong>{badge.reward_label}</strong>
+          </div>
+        </div>
+      )}
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
         </p>
       )}
-    </section>
+      <div className="actions">
+        <button
+          type="button"
+          className="secondary"
+          onClick={onClose}
+          disabled={busy}
+          autoFocus
+        >
+          Close
+        </button>
+        {own && (
+          <button
+            type="button"
+            className="primary"
+            onClick={feature}
+            disabled={busy}
+          >
+            {busy
+              ? "Saving…"
+              : badge.featured
+                ? "Remove from showcase"
+                : "Showcase on profile"}
+          </button>
+        )}
+      </div>
+    </dialog>
   );
 }
 
