@@ -52,11 +52,11 @@ export function useLevelUpSound(celebration) {
       .then(() => {
         if (
           !active ||
-          played.current === celebration ||
+          played.current === celebration.id ||
           audio.state !== "running"
         )
           return;
-        played.current = celebration;
+        played.current = celebration.id;
         playChime(audio);
       })
       .catch(() => {});

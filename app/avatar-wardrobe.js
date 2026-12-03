@@ -225,9 +225,14 @@ function Wardrobe({ member, onClose, onSaved }) {
   );
 }
 
-export default function AvatarSettings({ member, onSave }) {
+export default function AvatarSettings({ member, onSave, onEditingChange, children }) {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!editing) return;
+    onEditingChange(true);
+    return () => onEditingChange(false);
+  }, [editing, onEditingChange]);
   function open() {
     setSaved(false);
     setEditing(true);
@@ -242,6 +247,7 @@ export default function AvatarSettings({ member, onSave }) {
         />
         <div>
           <h2>{member.name}</h2>
+          {children}
           {saved && <p role="status">Avatar saved.</p>}
         </div>
       </div>

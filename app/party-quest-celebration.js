@@ -3,7 +3,12 @@
 import { useEffect, useRef } from "react";
 import { Sparkles, Trophy, Volume2 } from "lucide-react";
 
-export default function PartyQuestCelebration({ memberId, week, target }) {
+export default function PartyQuestCelebration({
+  memberId,
+  week,
+  target,
+  onOpenChange,
+}) {
   const dialog = useRef(null);
   const audio = useRef(null);
   const shown = useRef(false);
@@ -26,6 +31,7 @@ export default function PartyQuestCelebration({ memberId, week, target }) {
 
       popup.showModal();
       shown.current = true;
+      onOpenChange(true);
       try {
         localStorage.setItem(storageKey, week);
       } catch {
@@ -35,11 +41,13 @@ export default function PartyQuestCelebration({ memberId, week, target }) {
     }
 
     showCelebration();
-    if (shown.current) return;
-    document.addEventListener("visibilitychange", showCelebration);
-    return () =>
+    if (!shown.current)
+      document.addEventListener("visibilitychange", showCelebration);
+    return () => {
       document.removeEventListener("visibilitychange", showCelebration);
-  }, [memberId, week]);
+      onOpenChange(false);
+    };
+  }, [memberId, week, onOpenChange]);
 
   return (
     <dialog
@@ -47,7 +55,10 @@ export default function PartyQuestCelebration({ memberId, week, target }) {
       className="quest-celebration"
       aria-labelledby="quest-celebration-title"
       aria-describedby="quest-celebration-message"
-      onClose={() => audio.current?.pause()}
+      onClose={() => {
+        audio.current?.pause();
+        onOpenChange(false);
+      }}
     >
       <div className="quest-celebration-medal" aria-hidden="true">
         <Sparkles className="quest-sparkles" size={21} />

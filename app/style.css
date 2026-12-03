@@ -1010,7 +1010,8 @@ nav button.selected svg {
   box-shadow: inset 0 0 0 1px var(--avatar-ring), inset 0 0 0 2px #ffffffa6,
     inset 0 0 0 3px var(--avatar-ring);
 }
-.avatar[data-ring="aurora"]::before {
+.avatar[data-ring="aurora"]::before,
+.avatar[data-ring="tricolor"]::before {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -1020,15 +1021,23 @@ nav button.selected svg {
   mask-composite: exclude;
   content: "";
 }
+.avatar[data-ring="tricolor"]::before {
+  background: conic-gradient(#4da88b 0 33.333%, #d68d39 33.333% 66.667%, #c3537d 66.667%);
+}
+.avatar[data-ring="gold-trim"] {
+  box-shadow: inset 0 0 0 1px #97601f, inset 0 0 0 3px #edbd64;
+}
 .avatar-accessory {
   position: absolute;
   pointer-events: none;
 }
 .avatar[data-accessory="beanie"] .avatar-initials,
+.avatar[data-accessory="ember-beanie"] .avatar-initials,
 .avatar[data-accessory="wizard"] .avatar-initials {
   transform: translateY(calc(var(--avatar-size) * .15));
 }
-.avatar[data-accessory="beanie"] .avatar-accessory {
+.avatar[data-accessory="beanie"] .avatar-accessory,
+.avatar[data-accessory="ember-beanie"] .avatar-accessory {
   top: 4%;
   left: 21%;
   width: 58%;
@@ -1037,6 +1046,25 @@ nav button.selected svg {
   clip-path: polygon(40% 0, 60% 0, 60% 18%, 74% 18%, 74% 36%, 86% 36%,
     86% 72%, 100% 72%, 100% 100%, 0 100%, 0 72%, 14% 72%, 14% 36%, 26% 36%,
     26% 18%, 40% 18%);
+}
+.avatar[data-accessory="ember-beanie"] .avatar-accessory {
+  background: linear-gradient(#f6cc69 28%, #be4a29 28% 75%, #e79541 75%);
+}
+.avatar[data-accessory="laurel"] .avatar-accessory {
+  inset: 50% 13% 9%;
+}
+.avatar[data-accessory="laurel"] .avatar-accessory::before,
+.avatar[data-accessory="laurel"] .avatar-accessory::after {
+  position: absolute;
+  inset: 0 47% 0 0;
+  background: linear-gradient(140deg, #efcc69, #956527);
+  clip-path: polygon(4% 0, 27% 29%, 34% 13%, 52% 52%, 65% 42%, 76% 78%,
+    100% 91%, 94% 100%, 36% 78%, 39% 64%, 15% 56%, 19% 39%, 0 26%);
+  content: "";
+}
+.avatar[data-accessory="laurel"] .avatar-accessory::after {
+  inset: 0 0 0 47%;
+  transform: scaleX(-1);
 }
 .avatar[data-accessory="wizard"] .avatar-accessory {
   top: 0;
@@ -1460,6 +1488,151 @@ dialog {
 }
 .wardrobe-dialog .actions {
   margin-top: 14px;
+}
+.achievements-panel > .panelhead {
+  margin-bottom: 14px;
+}
+.profile-settings ~ .achievements-panel {
+  max-width: 640px;
+}
+.achievement-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.achievement-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 12px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #eae3f2;
+  border-radius: 9px;
+  background: #fbf9fe;
+}
+.achievement-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #684299;
+  background: #eee4fa;
+}
+.achievement-icon svg {
+  width: 56%;
+  height: 56%;
+}
+.achievement-icon[data-tone="mint"] {
+  color: #31614e;
+  background: #dcefe3;
+}
+.achievement-icon[data-tone="peach"] {
+  color: #924624;
+  background: #fae7d8;
+}
+.achievement-icon[data-tone="rose"] {
+  color: #893d60;
+  background: #f7e0eb;
+}
+.achievement-icon[data-tone="gold"] {
+  color: #86601d;
+  background: #f8edce;
+}
+.achievement-card-copy {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.achievement-card h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.achievement-card p,
+.achievement-card small,
+.achievement-empty,
+.achievement-status {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.achievement-card small {
+  display: block;
+  font-size: 12px;
+}
+.achievement-card .achievement-featured-label,
+.achievement-card-copy small {
+  color: #684299;
+}
+.featured-achievement {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: #5c3a83;
+  font-size: 13px;
+  font-weight: 650;
+}
+.featured-achievement .achievement-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.achievement-feedback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.achievement-dialog {
+  width: min(450px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 4vw, 22px);
+  overscroll-behavior: contain;
+}
+.achievement-dialog::backdrop {
+  background: #221c3299;
+}
+.achievement-dialog-hero {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 10px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at top, #ede2fb, #f8f5fc 76%);
+  text-align: center;
+}
+.achievement-dialog-hero .achievement-icon {
+  width: 49px;
+  height: 49px;
+  border-radius: 13px;
+}
+.achievement-dialog-hero h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.achievement-dialog-hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.achievement-level-up span {
+  display: block;
+  margin-top: 3px;
+}
+.achievement-showcase-choice,
+.achievement-dialog .actions {
+  margin: 12px 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .achievement-dialog[open] {
+    animation: level-toast-in 220ms ease-out both;
+  }
 }
 .practice-editor::backdrop {
   background: #221c3299;

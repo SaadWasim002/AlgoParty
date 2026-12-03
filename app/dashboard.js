@@ -41,6 +41,12 @@ import { useLevelUpSound } from "./use-level-up-sound";
 import ProfileSettings, { MemberProfileLinks } from "./profile";
 import DailyTargets, { PartyDailyTargets } from "./daily-targets";
 import PartyQuestCelebration from "./party-quest-celebration";
+import {
+  AchievementCelebration,
+  Achievements,
+  FeaturedAchievement,
+  useAchievementCollection,
+} from "./achievements";
 const tabs = [
   ["Overview", LayoutDashboard],
   ["Practice log", BookOpen],
@@ -49,6 +55,14 @@ const tabs = [
 ];
 function monthStart(day) {
   return day.slice(0, 7) + "-01";
+}
+function acknowledgeCosmeticUnlocks(celebration) {
+  if (!celebration.cosmeticUnlocks?.length) return;
+  void db
+    .rpc("acknowledge_avatar_unlocks", {
+      cosmetics: celebration.cosmeticUnlocks.map((item) => item.id),
+    })
+    .then(() => {});
 }
 function Logo() {
   return (
@@ -225,19 +239,37 @@ export default function Dashboard({ section, memberId }) {
     [day, setDay] = useState("");
   const [period, setPeriod] = useState("Week"),
     [editor, setEditor] = useState(null);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [questOpen, setQuestOpen] = useState(false);
+  const [postponedBadges, setPostponedBadges] = useState(null);
   const me = session?.user.id;
   const localRevision = useRef(0);
   const refreshDashboard = useRef(null);
   const celebration = data?.celebration;
+  const loadedMember =
+    data?.me === me ? data?.members.find((member) => member.id === me) : null;
+  const ownAchievements = useAchievementCollection(
+    loadedMember?.id,
+    data?.logs,
+  );
+  const friendId = data?.members.find(
+    (member) => member.id === memberId && member.id !== me,
+  )?.id;
+  const friendAchievements = useAchievementCollection(
+    loadedMember && friendId,
+    data?.logs,
+  );
+  const pendingBadges = ownAchievements.items.filter(
+    (badge) =>
+      badge.pending &&
+      !(postponedBadges?.me === me && postponedBadges.ids.includes(badge.id)),
+  );
+  const holdLevelNotice = ownAchievements.loading || pendingBadges.length > 0;
   const prepareLevelUpSound = useLevelUpSound(celebration);
   useEffect(() => {
-    if (!celebration) return;
+    if (!celebration || holdLevelNotice) return;
     const timer = setTimeout(() => {
-      if (celebration.cosmeticUnlocks?.length) {
-        void db.rpc("acknowledge_avatar_unlocks", {
-          cosmetics: celebration.cosmeticUnlocks.map((item) => item.id),
-        }).then(() => {});
-      }
+      acknowledgeCosmeticUnlocks(celebration);
       setData((current) =>
         current?.celebration === celebration
           ? { ...current, celebration: null }
@@ -245,7 +277,7 @@ export default function Dashboard({ section, memberId }) {
       );
     }, 2200);
     return () => clearTimeout(timer);
-  }, [celebration]);
+  }, [celebration, holdLevelNotice]);
   useEffect(() => {
     if (!celebration || celebration.cosmeticUnlocks) return;
     let active = true;
@@ -253,8 +285,10 @@ export default function Dashboard({ section, memberId }) {
       const { data: wardrobe, error } = await db.rpc("avatar_wardrobe");
       if (!active || error) return;
       const cosmeticUnlocks = wardrobe.filter(
-        (item) => item.pending && item.minimum_level > 1
-          && item.minimum_level <= celebration.level,
+        (item) =>
+          item.pending &&
+          item.minimum_level > 1 &&
+          item.minimum_level <= celebration.level,
       );
       if (!cosmeticUnlocks.length) return;
       setData((current) =>
@@ -264,7 +298,9 @@ export default function Dashboard({ section, memberId }) {
       );
     }
     void findUnlocks();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [celebration]);
   useEffect(() => {
     let timer;
@@ -433,6 +469,10 @@ export default function Dashboard({ section, memberId }) {
   );
   const groupTarget = 30;
   const own = person.id === me;
+  const profileAchievements = own ? ownAchievements : friendAchievements;
+  const featuredBadge = profileAchievements.items.find(
+    (badge) => badge.featured,
+  );
   function updateDashboard(update) {
     localRevision.current++;
     setData((current) =>
@@ -440,6 +480,7 @@ export default function Dashboard({ section, memberId }) {
     );
   }
   function replaceLogs(ids, records) {
+    const celebrationId = Symbol();
     updateDashboard((current) => {
       const nextLogs = [
         ...current.logs.filter((log) => !ids.includes(log.id)),
@@ -454,6 +495,7 @@ export default function Dashboard({ section, memberId }) {
       let celebration = current.celebration;
       if (after.level > before.level) {
         celebration = {
+          id: celebrationId,
           level: after.level,
           theme: after.theme,
           previousTheme: before.theme,
@@ -502,16 +544,57 @@ export default function Dashboard({ section, memberId }) {
     if (error) throw error;
     updateDashboard((current) => ({
       ...current,
-      members: current.members.map((item) => (item.id === me ? { ...item, ...member } : item)),
+      members: current.members.map((item) =>
+        item.id === me ? { ...item, ...member } : item,
+      ),
     }));
   }
   function updateAvatar(appearance) {
     updateDashboard((current) => ({
       ...current,
       members: current.members.map((member) =>
-        member.id === me ? { ...member, avatar_appearance: appearance } : member,
+        member.id === me
+          ? { ...member, avatar_appearance: appearance }
+          : member,
       ),
     }));
+  }
+  async function featureBadge(id) {
+    const { error } = await db.rpc("feature_achievement", { badge_id: id });
+    if (error) throw error;
+    ownAchievements.update((items) =>
+      items.map((badge) => ({
+        ...badge,
+        featured: badge.id === id,
+      })),
+    );
+  }
+  async function dismissBadges(ids, showcaseId) {
+    const { error } = await db
+      .rpc("acknowledge_achievements", {
+        badge_ids: ids,
+        showcase_id: showcaseId,
+      })
+      .abortSignal(AbortSignal.timeout(8000));
+    if (error) throw error;
+    ownAchievements.update((items) =>
+      items.map((badge) => ({
+        ...badge,
+        pending: badge.pending && !ids.includes(badge.id),
+        featured: showcaseId ? badge.id === showcaseId : badge.featured,
+      })),
+    );
+    finishBadgeCelebration();
+  }
+  function finishBadgeCelebration() {
+    if (celebration) {
+      acknowledgeCosmeticUnlocks(celebration);
+      setData((current) =>
+        current?.celebration?.id === celebration.id
+          ? { ...current, celebration: null }
+          : current,
+      );
+    }
   }
   async function describe(entry, source) {
     const detail = {
@@ -581,7 +664,11 @@ export default function Dashboard({ section, memberId }) {
             .single();
     if (res.error?.code === "23505" && !remove && !existing) {
       // A previous save can reach the database even if its response was lost.
-      const saved = await db.from("logs").select("*").eq("id", id).maybeSingle();
+      const saved = await db
+        .from("logs")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
       if (saved.error) throw saved.error;
       if (
         saved.data?.member_id === me &&
@@ -757,12 +844,21 @@ export default function Dashboard({ section, memberId }) {
                   timeZone: "UTC",
                 })}
               </div>
-              <div className={viewedMember ? "member-identity" : undefined}>
-                {viewedMember && (
-                  <Avatar name={viewedMember.name} appearance={viewedMember.avatar_appearance} size="medium" />
-                )}
+              {viewedMember ? (
+                <div className="member-identity">
+                  <Avatar
+                    name={viewedMember.name}
+                    appearance={viewedMember.avatar_appearance}
+                    size="medium"
+                  />
+                  <div>
+                    <h1>{pageTitle}</h1>
+                    <FeaturedAchievement badge={featuredBadge} />
+                  </div>
+                </div>
+              ) : (
                 <h1>{pageTitle}</h1>
-              </div>
+              )}
             </div>
             {tab !== "My profile" && (
               <div className="heading-actions">
@@ -777,8 +873,19 @@ export default function Dashboard({ section, memberId }) {
           </div>
           {tab === "My profile" && (
             <div key={mine.id}>
-              <AvatarSettings member={mine} onSave={updateAvatar} />
+              <AvatarSettings
+                member={mine}
+                onSave={updateAvatar}
+                onEditingChange={setWardrobeOpen}
+              >
+                <FeaturedAchievement badge={featuredBadge} />
+              </AvatarSettings>
               <ProfileSettings member={mine} onSave={saveProfile} />
+              <Achievements
+                collection={ownAchievements}
+                own
+                onFeature={featureBadge}
+              />
             </div>
           )}
           {publicView && (
@@ -872,7 +979,14 @@ export default function Dashboard({ section, memberId }) {
                   </div>
                 </>
               ) : (
-                history(4, true)
+                <>
+                  <Achievements
+                    collection={profileAchievements}
+                    own={own}
+                    onFeature={featureBadge}
+                  />
+                  {history(4, true)}
+                </>
               )}
             </div>
           )}
@@ -929,15 +1043,34 @@ export default function Dashboard({ section, memberId }) {
           )}
         </div>
       </main>
-      <LevelUpNotice celebration={celebration} />
-      {weekGroup >= groupTarget && !editor && !celebration && (
-        <PartyQuestCelebration
-          key={me + week}
-          memberId={me}
-          week={week}
-          target={groupTarget}
+      <LevelUpNotice celebration={holdLevelNotice ? null : celebration} />
+      {pendingBadges.length > 0 && !editor && !wardrobeOpen && !questOpen && (
+        <AchievementCelebration
+          key={me}
+          badges={pendingBadges}
+          levelUp={celebration}
+          onDismiss={dismissBadges}
+          onLater={(ids) => {
+            setPostponedBadges((previous) => ({
+              me,
+              ids: [...(previous?.me === me ? previous.ids : []), ...ids],
+            }));
+            finishBadgeCelebration();
+          }}
         />
       )}
+      {weekGroup >= groupTarget &&
+        !editor &&
+        !wardrobeOpen &&
+        (questOpen || (!holdLevelNotice && !celebration)) && (
+          <PartyQuestCelebration
+            key={me + week}
+            memberId={me}
+            week={week}
+            target={groupTarget}
+            onOpenChange={setQuestOpen}
+          />
+        )}
       {editor && (
         <LogEditor
           row={editor.id ? editor : null}
