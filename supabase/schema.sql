@@ -220,7 +220,7 @@ revoke all on function public.save_daily_target(date, integer),
 grant execute on function public.save_daily_target(date, integer),
   public.set_daily_target_check(date, integer, uuid, boolean) to authenticated;
 
--- The catalog and inventory are party_rewards. Members see their own collection through the wardrobe RPC.
+-- The catalog and inventory are private. Members see their own collection through the wardrobe RPC.
 create schema party_rewards;
 revoke all on schema party_rewards from public, anon, authenticated;
 grant usage on schema party_rewards to authenticated;

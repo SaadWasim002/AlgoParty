@@ -1,6 +1,8 @@
 begin;
 
--- The catalog and inventory are party_rewards. Members see their own collection through the wardrobe RPC.
+set local lock_timeout = '5s';
+
+-- The catalog and inventory are private. Members see their own collection through the wardrobe RPC.
 create schema party_rewards;
 revoke all on schema party_rewards from public, anon, authenticated;
 grant usage on schema party_rewards to authenticated;
