@@ -924,16 +924,6 @@ export default function Dashboard({ section, memberId }) {
               own={own}
               settings={tab === "My profile"}
               celebration={own ? celebration : null}
-              actions={
-                viewedMember &&
-                own && (
-                  <div className="profile-actions">
-                    <button className="primary" onClick={() => setEditor({})}>
-                      <Plus size={18} /> Log practice
-                    </button>
-                  </div>
-                )
-              }
               onSaveProfile={saveProfile}
               onSaveAvatar={updateAvatar}
               onFeature={featureBadge}

@@ -517,16 +517,26 @@ nav button.selected svg {
   animation: level-glow 1s ease-out;
 }
 .member-progress .heroin {
-  width: min(440px, calc(100% - 50px));
+  width: calc(100% - 50px);
+}
+.member-progress :is(.xplabel, .track) {
+  max-width: 440px;
 }
 .member-progress::after {
   background: linear-gradient(90deg, var(--hero-base) 30%, var(--hero-shade) 46%, transparent 76%);
+}
+.member-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 13px;
 }
 .member-progress-identity {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 13px;
+  min-width: 0;
 }
 .member-progress-identity > div {
   min-width: 0;
@@ -543,21 +553,22 @@ nav button.selected svg {
   font-size: 14px;
   font-weight: 650;
 }
-.member-progress-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  margin-top: 13px;
+.member-progress-header .profile-links {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0;
 }
-.member-progress-actions:empty {
-  display: none;
+.member-progress-header .profile-brand-link {
+  min-height: 36px;
+  color: #f5efff;
+  border-color: #ffffff55;
+  background: color-mix(in srgb, var(--hero-base) 85%, transparent);
 }
-.member-progress-actions .profile-links {
-  margin-top: 0;
+.member-progress-header .profile-brand-link:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--hero-base) 75%, white);
 }
-.member-progress-actions .profile-brand-link {
-  min-height: 34px;
+.member-progress-header .profile-brand-link[data-platform="LeetCode"] img {
+  filter: invert(1);
 }
 @container (max-width: 600px) {
   .member-progress .heroin {
@@ -569,6 +580,20 @@ nav button.selected svg {
   }
   .member-progress::after {
     background: linear-gradient(90deg, var(--hero-base), var(--hero-shade) 39%, transparent);
+  }
+  .member-progress-identity {
+    gap: 10px;
+  }
+  .member-progress-identity .avatar[data-size="profile"] {
+    --avatar-size: 48px;
+  }
+  .member-progress-header .profile-brand-link {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .member-progress-header .profile-brand-link :is(span, svg) {
+    display: none;
   }
 }
 .level-notice {
@@ -1802,6 +1827,8 @@ dialog {
   color: #684299;
 }
 .featured-achievement-compact {
+  max-width: min(440px, 100%);
+  margin-top: 13px;
   min-height: 34px;
   gap: 6px;
   padding: 4px 8px;

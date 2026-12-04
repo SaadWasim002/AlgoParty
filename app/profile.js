@@ -58,7 +58,6 @@ export default function MemberProfile({
   collection,
   own,
   settings,
-  actions,
   celebration,
   children,
   onSaveProfile,
@@ -174,20 +173,16 @@ export default function MemberProfile({
           member={member}
           progress={progress}
           celebration={celebration}
-          actions={
-            <div className="member-progress-actions">
-              <MemberProfileLinks member={member} />
-              {featured && (
-                <FeaturedAchievement
-                  badge={featured}
-                  onSelect={openFeatured}
-                  compact
-                />
-              )}
-              {actions}
-            </div>
-          }
-        />
+          profileLinks={<MemberProfileLinks member={member} />}
+        >
+          {featured && (
+            <FeaturedAchievement
+              badge={featured}
+              onSelect={openFeatured}
+              compact
+            />
+          )}
+        </ProgressBanner>
       )}
       {children}
       {!settings && notice && (

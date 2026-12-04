@@ -7,7 +7,8 @@ export default function ProgressBanner({
   member,
   progress,
   celebration,
-  actions,
+  profileLinks,
+  children,
 }) {
   const { xp, level, levelXp, levelCost, theme } = progress;
   const leveledUp = celebration?.level === level;
@@ -32,16 +33,19 @@ export default function ProgressBanner({
       <Scenery key={theme.id} theme={theme.id} fadeIn={switchedTheme} />
       <div className="heroin">
         {member ? (
-          <div className="member-progress-identity">
-            <Avatar
-              name={member.name}
-              appearance={member.avatar_appearance}
-              size="profile"
-            />
-            <div>
-              <h1 id="profile-member-name">{member.name}</h1>
-              <p>Level {levelNumber}</p>
+          <div className="member-progress-header">
+            <div className="member-progress-identity">
+              <Avatar
+                name={member.name}
+                appearance={member.avatar_appearance}
+                size="profile"
+              />
+              <div>
+                <h1 id="profile-member-name">{member.name}</h1>
+                <p>Level {levelNumber}</p>
+              </div>
             </div>
+            {profileLinks}
           </div>
         ) : (
           <>
@@ -70,7 +74,7 @@ export default function ProgressBanner({
         >
           <i style={{ width: `${(100 * levelXp) / levelCost}%` }} />
         </div>
-        {actions}
+        {children}
       </div>
     </section>
   );
