@@ -750,6 +750,92 @@ export default function Dashboard({ section, memberId }) {
       </section>
     );
   }
+  const activity = publicView && (
+    <>
+      <div className="stats">
+        {[
+          [Braces, "Problems solved", solves, "All time", "violet"],
+          [Flame, "Current streak", streak(logs, day), "days", "peach"],
+          [
+            Trophy,
+            "Weekly rank",
+            "#" + weekly.find((m) => m.id === person.id)?.rank,
+            "in your party",
+            "gold",
+            "/?section=Leaderboard",
+          ],
+          [
+            Target,
+            "Weekly solves",
+            total(logs.filter((l) => l.day >= week)),
+            "this week",
+            "mint",
+          ],
+        ].map(([Icon, label, n, unit, color, href]) => {
+          const Card = href ? Link : "section";
+          return (
+            <Card
+              className={href ? "stat stat-link" : "stat"}
+              key={label}
+              href={href}
+            >
+              <span className={"statIcon " + color}>
+                <Icon size={19} />
+              </span>
+              <p>{label}</p>
+              <strong>{n}</strong>
+              <small>{unit}</small>
+            </Card>
+          );
+        })}
+      </div>
+      <div className="dashboard-columns">
+        <Chart
+          day={day}
+          logs={logs}
+          compareLogs={own ? null : data.logs.filter((l) => l.member_id === me)}
+        />
+        {tab === "Overview" ? (
+          <section
+            className="panel"
+            aria-labelledby="overview-leaderboard-title"
+          >
+            <div className="panelhead">
+              <h2 id="overview-leaderboard-title">
+                <Trophy /> Weekly leaderboard
+              </h2>
+              <Link className="textbtn" href="/?section=Leaderboard">
+                View all <ChevronRight size={14} />
+              </Link>
+            </div>
+            <Board list={weekly.slice(0, 5)} me={me} onPick={profile} />
+          </section>
+        ) : (
+          <DifficultyChart logs={logs} solved={solves} />
+        )}
+      </div>
+      {tab === "Overview" ? (
+        <>
+          <DailyTargets
+            key={me + day}
+            members={data.members}
+            logs={data.logs.filter((log) => log.day === day)}
+            targets={data.targets}
+            me={me}
+            onSave={saveDailyTarget}
+            onLog={() => setEditor({ checklist: true })}
+            onUncheck={uncheckDailyTarget}
+          />
+          <div className="dashboard-columns">
+            {history(3, true)}
+            <DifficultyChart logs={logs} solved={solves} />
+          </div>
+        </>
+      ) : (
+        history(4, true)
+      )}
+    </>
+  );
   return (
     <div className="shell">
       <aside>
@@ -837,6 +923,7 @@ export default function Dashboard({ section, memberId }) {
               collection={profileAchievements}
               own={own}
               settings={tab === "My profile"}
+              celebration={own ? celebration : null}
               actions={
                 viewedMember &&
                 own && (
@@ -851,7 +938,9 @@ export default function Dashboard({ section, memberId }) {
               onSaveAvatar={updateAvatar}
               onFeature={featureBadge}
               onDialogChange={setProfileDialogOpen}
-            />
+            >
+              {viewedMember && activity}
+            </MemberProfile>
           ) : (
             <div className="heading">
               <div className="heading-title">
@@ -873,99 +962,14 @@ export default function Dashboard({ section, memberId }) {
               </div>
             </div>
           )}
-          {publicView && (
+          {tab === "Overview" && (
             <div className="dashboard-stack">
               <ProgressBanner
-                label={
-                  own ? "Your level" : person.name.split(" ")[0] + "’s level"
-                }
+                label="Your level"
                 progress={profileProgress}
-                celebration={own ? celebration : null}
+                celebration={celebration}
               />
-              <div className="stats">
-                {[
-                  [Braces, "Problems solved", solves, "All time", "violet"],
-                  [Flame, "Current streak", streak(logs, day), "days", "peach"],
-                  [
-                    Trophy,
-                    "Weekly rank",
-                    "#" + weekly.find((m) => m.id === person.id)?.rank,
-                    "in your party",
-                    "gold",
-                    "/?section=Leaderboard",
-                  ],
-                  [
-                    Target,
-                    "Weekly solves",
-                    total(logs.filter((l) => l.day >= week)),
-                    "this week",
-                    "mint",
-                  ],
-                ].map(([Icon, label, n, unit, color, href]) => {
-                  const Card = href ? Link : "section";
-                  return (
-                    <Card
-                      className={href ? "stat stat-link" : "stat"}
-                      key={label}
-                      href={href}
-                    >
-                      <span className={"statIcon " + color}>
-                        <Icon size={19} />
-                      </span>
-                      <p>{label}</p>
-                      <strong>{n}</strong>
-                      <small>{unit}</small>
-                    </Card>
-                  );
-                })}
-              </div>
-              <div className="dashboard-columns">
-                <Chart
-                  day={day}
-                  logs={logs}
-                  compareLogs={
-                    own ? null : data.logs.filter((l) => l.member_id === me)
-                  }
-                />
-                {tab === "Overview" ? (
-                  <section
-                    className="panel"
-                    aria-labelledby="overview-leaderboard-title"
-                  >
-                    <div className="panelhead">
-                      <h2 id="overview-leaderboard-title">
-                        <Trophy /> Weekly leaderboard
-                      </h2>
-                      <Link className="textbtn" href="/?section=Leaderboard">
-                        View all <ChevronRight size={14} />
-                      </Link>
-                    </div>
-                    <Board list={weekly.slice(0, 5)} me={me} onPick={profile} />
-                  </section>
-                ) : (
-                  <DifficultyChart logs={logs} solved={solves} />
-                )}
-              </div>
-              {tab === "Overview" ? (
-                <>
-                  <DailyTargets
-                    key={me + day}
-                    members={data.members}
-                    logs={data.logs.filter((log) => log.day === day)}
-                    targets={data.targets}
-                    me={me}
-                    onSave={saveDailyTarget}
-                    onLog={() => setEditor({ checklist: true })}
-                    onUncheck={uncheckDailyTarget}
-                  />
-                  <div className="dashboard-columns">
-                    {history(3, true)}
-                    <DifficultyChart logs={logs} solved={solves} />
-                  </div>
-                </>
-              ) : (
-                history(4, true)
-              )}
+              {activity}
             </div>
           )}
           {tab === "Practice log" && history(logs.length || 1)}

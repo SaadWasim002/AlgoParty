@@ -304,9 +304,6 @@ nav button.selected svg {
   display: grid;
   gap: 16px;
 }
-.profile-page + .dashboard-stack {
-  margin-top: 16px;
-}
 .profile-page .profile-page-heading {
   margin: 0;
 }
@@ -334,7 +331,6 @@ nav button.selected svg {
 .profile-identity-copy {
   min-width: 0;
 }
-.profile-identity-copy h1,
 .profile-identity-copy h2 {
   margin: 0;
   font-size: clamp(21px, 3vw, 30px);
@@ -517,8 +513,63 @@ nav button.selected svg {
 .scenery-fade-in {
   animation: scenery-reveal 650ms ease-out both;
 }
-.hero h2 .level-glow {
+.hero .level-glow {
   animation: level-glow 1s ease-out;
+}
+.member-progress .heroin {
+  width: min(440px, calc(100% - 50px));
+}
+.member-progress::after {
+  background: linear-gradient(90deg, var(--hero-base) 30%, var(--hero-shade) 46%, transparent 76%);
+}
+.member-progress-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 13px;
+}
+.member-progress-identity > div {
+  min-width: 0;
+}
+.member-progress-identity h1 {
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -.7px;
+  overflow-wrap: anywhere;
+}
+.member-progress-identity p {
+  margin-top: 5px;
+  color: #dcc5ff;
+  font-size: 14px;
+  font-weight: 650;
+}
+.member-progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 13px;
+}
+.member-progress-actions:empty {
+  display: none;
+}
+.member-progress-actions .profile-links {
+  margin-top: 0;
+}
+.member-progress-actions .profile-brand-link {
+  min-height: 34px;
+}
+@container (max-width: 600px) {
+  .member-progress .heroin {
+    width: calc(100% - 32px);
+    margin-left: 16px;
+  }
+  .member-progress .scenery {
+    opacity: .55;
+  }
+  .member-progress::after {
+    background: linear-gradient(90deg, var(--hero-base), var(--hero-shade) 39%, transparent);
+  }
 }
 .level-notice {
   position: fixed;
@@ -575,7 +626,7 @@ nav button.selected svg {
 }
 @media (prefers-reduced-motion: reduce) {
   .scenery-fade-in,
-  .hero h2 .level-glow,
+  .hero .level-glow,
   .level-toast {
     animation: none;
   }
@@ -1749,6 +1800,28 @@ dialog {
 .achievement-reward small {
   font-size: 12px;
   color: #684299;
+}
+.featured-achievement-compact {
+  min-height: 34px;
+  gap: 6px;
+  padding: 4px 8px;
+  border-color: #d6bef969;
+  background: #38294f;
+  color: #f2e6ff;
+  font-size: 13px;
+}
+.featured-achievement-compact:hover {
+  border-color: #d6bef9;
+  background: #4c3568;
+}
+.featured-achievement-compact .achievement-icon {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+}
+.featured-achievement-compact > svg {
+  width: 14px;
+  color: #dbc8fb;
 }
 .achievement-reward {
   display: flex;

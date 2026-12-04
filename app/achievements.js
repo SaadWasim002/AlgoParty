@@ -104,14 +104,23 @@ function BadgeIcon({ badge }) {
   );
 }
 
-export function FeaturedAchievement({ badge, onSelect }) {
+export function FeaturedAchievement({ badge, onSelect, compact }) {
   return (
-    <button type="button" className="featured-achievement" onClick={onSelect}>
+    <button
+      type="button"
+      className={
+        compact
+          ? "featured-achievement featured-achievement-compact"
+          : "featured-achievement"
+      }
+      aria-label={compact ? `Featured achievement ${badge.title}` : undefined}
+      onClick={onSelect}
+    >
       <BadgeIcon badge={badge} />
       <span className="featured-achievement-copy">
-        <small>Featured achievement</small>
+        {!compact && <small>Featured achievement</small>}
         <strong>{badge.title}</strong>
-        <span>{badge.description}</span>
+        {!compact && <span>{badge.description}</span>}
       </span>
       <ChevronRight size={18} aria-hidden="true" />
     </button>

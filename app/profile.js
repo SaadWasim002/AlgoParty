@@ -8,6 +8,7 @@ import {
 } from "../lib/profile.mjs";
 import Avatar from "./avatar";
 import Wardrobe from "./avatar-wardrobe";
+import ProgressBanner from "./progress-banner";
 import {
   AchievementDetails,
   Achievements,
@@ -58,6 +59,8 @@ export default function MemberProfile({
   own,
   settings,
   actions,
+  celebration,
+  children,
   onSaveProfile,
   onSaveAvatar,
   onFeature,
@@ -71,7 +74,6 @@ export default function MemberProfile({
   );
   const dialogOpen =
     dialog?.type === "badge" ? Boolean(selectedBadge) : Boolean(dialog);
-  const Name = settings ? "h2" : "h1";
   const returnFocus = useRef(null);
 
   useEffect(() => {
@@ -95,86 +97,104 @@ export default function MemberProfile({
     });
   }
 
+  function openFeatured(event) {
+    openDialog({ type: "badge", badgeId: featured.id }, event.currentTarget);
+  }
+
   return (
     <div className="profile-page">
-      {settings && (
-        <div className="heading profile-page-heading">
-          <h1>My profile</h1>
-        </div>
-      )}
-      <section
-        className="panel profile-header"
-        aria-labelledby="profile-member-name"
-      >
-        <div className="profile-header-row">
-          <div className="profile-identity">
-            <Avatar
-              name={member.name}
-              appearance={member.avatar_appearance}
-              size="profile"
-            />
-            <div className="profile-identity-copy">
-              <Name id="profile-member-name">{member.name}</Name>
-              <p className="profile-progress">
-                <strong>Level {progress.level}</strong>
-                <span>{progress.xp.toLocaleString()} XP</span>
-              </p>
-              <MemberProfileLinks member={member} />
-            </div>
+      {settings ? (
+        <>
+          <div className="heading profile-page-heading">
+            <h1>My profile</h1>
           </div>
-          {settings ? (
-            <div className="profile-actions">
-              <button
-                type="button"
-                className="secondary"
-                onClick={(event) =>
-                  openDialog({ type: "avatar" }, event.currentTarget)
-                }
-              >
-                <Palette size={16} aria-hidden="true" /> Customize avatar
-              </button>
-              <button
-                type="button"
-                className="primary"
-                onClick={(event) =>
-                  openDialog({ type: "edit" }, event.currentTarget)
-                }
-              >
-                <Pencil size={15} aria-hidden="true" /> Edit profile
-              </button>
+          <section
+            className="panel profile-header"
+            aria-labelledby="profile-member-name"
+          >
+            <div className="profile-header-row">
+              <div className="profile-identity">
+                <Avatar
+                  name={member.name}
+                  appearance={member.avatar_appearance}
+                  size="profile"
+                />
+                <div className="profile-identity-copy">
+                  <h2 id="profile-member-name">{member.name}</h2>
+                  <p className="profile-progress">
+                    <strong>Level {progress.level}</strong>
+                    <span>{progress.xp.toLocaleString()} XP</span>
+                  </p>
+                  <MemberProfileLinks member={member} />
+                </div>
+              </div>
+              <div className="profile-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={(event) =>
+                    openDialog({ type: "avatar" }, event.currentTarget)
+                  }
+                >
+                  <Palette size={16} aria-hidden="true" /> Customize avatar
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={(event) =>
+                    openDialog({ type: "edit" }, event.currentTarget)
+                  }
+                >
+                  <Pencil size={15} aria-hidden="true" /> Edit profile
+                </button>
+              </div>
             </div>
-          ) : (
-            actions
-          )}
-        </div>
-        {featured ? (
-          <FeaturedAchievement
-            badge={featured}
-            onSelect={(event) =>
-              openDialog(
-                { type: "badge", badgeId: featured.id },
-                event.currentTarget,
+            {featured ? (
+              <FeaturedAchievement badge={featured} onSelect={openFeatured} />
+            ) : (
+              collection.items.length > 0 && (
+                <a
+                  className="textbtn profile-choose-badge"
+                  href="#profile-achievements"
+                >
+                  Choose a featured badge{" "}
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
               )
-            }
-          />
-        ) : (
-          own &&
-          collection.items.length > 0 && (
-            <a
-              className="textbtn profile-choose-badge"
-              href="#profile-achievements"
-            >
-              Choose a featured badge{" "}
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </a>
-          )
-        )}
-        {notice && (
-          <p className="profile-status" role="status">
-            {notice}
-          </p>
-        )}
-      </section>
+            )}
+            {notice && (
+              <p className="profile-status" role="status">
+                {notice}
+              </p>
+            )}
+          </section>
+        </>
+      ) : (
+        <ProgressBanner
+          member={member}
+          progress={progress}
+          celebration={celebration}
+          actions={
+            <div className="member-progress-actions">
+              <MemberProfileLinks member={member} />
+              {featured && (
+                <FeaturedAchievement
+                  badge={featured}
+                  onSelect={openFeatured}
+                  compact
+                />
+              )}
+              {actions}
+            </div>
+          }
+        />
+      )}
+      {children}
+      {!settings && notice && (
+        <p className="profile-status" role="status">
+          {notice}
+        </p>
+      )}
       <Achievements
         collection={collection}
         own={own}
