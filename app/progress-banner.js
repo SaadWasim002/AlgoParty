@@ -91,14 +91,6 @@ export function LevelUpNotice({ celebration }) {
             {celebration.theme.id !== celebration.previousTheme.id && (
               <small>{celebration.theme.name} unlocked</small>
             )}
-            {celebration.cosmeticUnlocks?.length > 0 && (
-              <small>
-                {celebration.cosmeticUnlocks
-                  .map((item) => item.label)
-                  .join(", ")}{" "}
-                unlocked
-              </small>
-            )}
           </div>
         </div>
       )}

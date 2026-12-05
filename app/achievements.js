@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ChevronRight,
+  Compass,
+  Sunrise,
+  Waves,
   Flame,
   Footprints,
   Layers,
@@ -14,7 +17,12 @@ import {
 import { db } from "../lib/client";
 import { dataErrorMessage } from "../lib/data-feedback.mjs";
 
+import Avatar, { prestigeDetails } from "./avatar";
+
 const glyphs = {
+  compass: Compass,
+  sunrise: Sunrise,
+  waves: Waves,
   flame: Flame,
   footprints: Footprints,
   layers: Layers,
@@ -285,6 +293,9 @@ export function AchievementDetails({ badge, own, onClose, onFeature }) {
 export function AchievementCelebration({
   badges,
   levelUp,
+  cosmetics,
+  member,
+  onTry,
   onDismiss,
   onLater,
 }) {
@@ -293,19 +304,16 @@ export function AchievementCelebration({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const showcase =
-    badges.find((badge) => badge.id === selected)?.id ?? badges[0].id;
-  const historical = badges.every((badge) => badge.historical);
-  const unlocks = levelUp?.cosmeticUnlocks
-    ?.map((item) => item.label)
-    .join(", ");
-
+    badges.find((badge) => badge.id === selected)?.id ?? badges[0]?.id;
+  const historical =
+    badges.length > 0 && badges.every((badge) => badge.historical);
   useEffect(() => {
     const popup = dialog.current;
     popup.showModal();
     return () => popup.close();
   }, []);
 
-  async function dismiss(badgeId = null) {
+  async function dismiss(badgeId = null, tryItem = null) {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -314,6 +322,7 @@ export function AchievementCelebration({
         badges.map((badge) => badge.id),
         badgeId,
       );
+      if (tryItem) onTry(tryItem);
     } catch (error) {
       setError(
         dataErrorMessage(error, "Could not save your choice. Try again."),
@@ -342,20 +351,57 @@ export function AchievementCelebration({
           </span>
         )}
         <h2 id="achievement-popup-title">
-          {historical
-            ? "Your earned achievements"
-            : badges.length === 1
-              ? "Achievement unlocked"
-              : "Achievements unlocked"}
+          {!badges.length
+            ? levelUp
+              ? `Level up! Level ${levelUp.level}`
+              : "Wardrobe unlocks"
+            : historical
+              ? "Your earned achievements"
+              : badges.length === 1
+                ? "Achievement unlocked"
+                : "Achievements unlocked"}
         </h2>
         {historical && <p>Earned through your recorded practice.</p>}
-        {levelUp && (
+        {levelUp && badges.length > 0 && (
           <p className="achievement-level-up">
             <strong>Level up! Level {levelUp.level}</strong>
-            {unlocks && <span>{unlocks} unlocked</span>}
           </p>
         )}
+        {levelUp && levelUp.theme.id !== levelUp.previousTheme.id && (
+          <p>{levelUp.theme.name} unlocked</p>
+        )}
       </div>
+      {cosmetics.map((item) => (
+        <div className="reward-preview" key={item.id}>
+          <Avatar
+            name={member.name}
+            size="sample"
+            appearance={{ ...member.avatar_appearance, [item.slot]: item.id }}
+          />
+          <strong>
+            {item.label}
+            {item.id === "prestige" && (
+              <small>
+                {" "}
+                · Rank{" "}
+                {
+                  prestigeDetails(member.avatar_appearance?.prestige_level).rank
+                }{" "}
+                · Level {member.avatar_appearance?.prestige_level ?? 21}
+              </small>
+            )}
+          </strong>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            aria-label={`Try on ${item.label}`}
+            onClick={() => dismiss(null, item)}
+          >
+            Try it on
+          </button>
+        </div>
+      ))}
       <ul className="achievement-list">
         {badges.map((badge) => (
           <li className="achievement-card" key={badge.id}>
@@ -411,14 +457,16 @@ export function AchievementCelebration({
         >
           Done
         </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy}
-          onClick={() => dismiss(showcase)}
-        >
-          Showcase badge
-        </button>
+        {badges.length > 0 && (
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() => dismiss(showcase)}
+          >
+            Showcase badge
+          </button>
+        )}
       </div>
     </dialog>
   );

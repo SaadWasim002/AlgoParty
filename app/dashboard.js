@@ -38,6 +38,7 @@ import Avatar from "./avatar";
 import ProgressBanner, { LevelUpNotice } from "./progress-banner";
 import { useLevelUpSound } from "./use-level-up-sound";
 import MemberProfile from "./profile";
+import Wardrobe from "./avatar-wardrobe";
 import DailyTargets, { PartyDailyTargets } from "./daily-targets";
 import PartyQuestCelebration from "./party-quest-celebration";
 import {
@@ -52,14 +53,6 @@ const tabs = [
 ];
 function monthStart(day) {
   return day.slice(0, 7) + "-01";
-}
-function acknowledgeCosmeticUnlocks(celebration) {
-  if (!celebration.cosmeticUnlocks?.length) return;
-  void db
-    .rpc("acknowledge_avatar_unlocks", {
-      cosmetics: celebration.cosmeticUnlocks.map((item) => item.id),
-    })
-    .then(() => {});
 }
 function Logo() {
   return (
@@ -261,12 +254,52 @@ export default function Dashboard({ section, memberId }) {
       badge.pending &&
       !(postponedBadges?.me === me && postponedBadges.ids.includes(badge.id)),
   );
-  const holdLevelNotice = ownAchievements.loading || pendingBadges.length > 0;
+  const [wardrobe, setWardrobe] = useState(null);
+  const [tryOn, setTryOn] = useState(null);
+  const [wardrobeRefresh, setWardrobeRefresh] = useState(0);
+  const wardrobeMember = loadedMember?.id;
+  const wardrobeLogs = data?.logs;
+  useEffect(() => {
+    if (!wardrobeMember) return;
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(() => controller.abort(), 6000);
+    async function load() {
+      const { data: items } = await db
+        .rpc("avatar_wardrobe")
+        .abortSignal(controller.signal);
+      if (active)
+        setWardrobe({
+          me: wardrobeMember,
+          logs: wardrobeLogs,
+          items: items ?? [],
+        });
+    }
+    void load();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [wardrobeMember, wardrobeLogs, wardrobeRefresh]);
+  const wardrobeReady = wardrobe && wardrobe.me === me && wardrobe.logs === wardrobeLogs;
+  const postponed = postponedBadges && postponedBadges.me === me ? postponedBadges.ids : [];
+  const rewardItems = wardrobeReady
+    ? wardrobe.items.filter(
+        (item) =>
+          item.owned &&
+          !postponed.includes(item.id) &&
+          (item.pending ||
+            pendingBadges.some((badge) => badge.reward_label === item.label)),
+      )
+    : [];
+  const showRewards = pendingBadges.length > 0 || rewardItems.length > 0;
+  const holdLevelNotice =
+    ownAchievements.loading || !wardrobeReady || showRewards;
   const prepareLevelUpSound = useLevelUpSound(celebration);
   useEffect(() => {
     if (!celebration || holdLevelNotice) return;
     const timer = setTimeout(() => {
-      acknowledgeCosmeticUnlocks(celebration);
       setData((current) =>
         current?.celebration === celebration
           ? { ...current, celebration: null }
@@ -275,30 +308,6 @@ export default function Dashboard({ section, memberId }) {
     }, 2200);
     return () => clearTimeout(timer);
   }, [celebration, holdLevelNotice]);
-  useEffect(() => {
-    if (!celebration || celebration.cosmeticUnlocks) return;
-    let active = true;
-    async function findUnlocks() {
-      const { data: wardrobe, error } = await db.rpc("avatar_wardrobe");
-      if (!active || error) return;
-      const cosmeticUnlocks = wardrobe.filter(
-        (item) =>
-          item.pending &&
-          item.minimum_level > 1 &&
-          item.minimum_level <= celebration.level,
-      );
-      if (!cosmeticUnlocks.length) return;
-      setData((current) =>
-        current?.celebration === celebration
-          ? { ...current, celebration: { ...celebration, cosmeticUnlocks } }
-          : current,
-      );
-    }
-    void findUnlocks();
-    return () => {
-      active = false;
-    };
-  }, [celebration]);
   useEffect(() => {
     let timer;
     function refreshPracticeDay() {
@@ -499,7 +508,24 @@ export default function Dashboard({ section, memberId }) {
       } else if (after.level < before.level) {
         celebration = null;
       }
-      return { ...current, logs: nextLogs, celebration };
+      const members =
+        after.level >= 21 && after.level > before.level
+          ? current.members.map((member) =>
+              member.id === me
+                ? {
+                    ...member,
+                    avatar_appearance: {
+                      ...member.avatar_appearance,
+                      prestige_level: Math.max(
+                        member.avatar_appearance?.prestige_level ?? 0,
+                        after.level,
+                      ),
+                    },
+                  }
+                : member,
+            )
+          : current.members;
+      return { ...current, members, logs: nextLogs, celebration };
     });
   }
   async function saveDailyTarget(goal) {
@@ -566,13 +592,39 @@ export default function Dashboard({ section, memberId }) {
     );
   }
   async function dismissBadges(ids, showcaseId) {
-    const { error } = await db
-      .rpc("acknowledge_achievements", {
-        badge_ids: ids,
-        showcase_id: showcaseId,
-      })
-      .abortSignal(AbortSignal.timeout(8000));
-    if (error) throw error;
+    if (ids.length) {
+      const { error } = await db
+        .rpc("acknowledge_achievements", {
+          badge_ids: ids,
+          showcase_id: showcaseId,
+        })
+        .abortSignal(AbortSignal.timeout(8000));
+      if (error) throw error;
+    }
+    const pendingIds = rewardItems
+      .filter((item) => item.pending)
+      .map((item) => item.id);
+    if (pendingIds.length) {
+      const { error } = await db.rpc("acknowledge_avatar_unlocks", {
+        cosmetics: pendingIds.map((id) =>
+          id === "prestige"
+            ? `prestige@${mine.avatar_appearance?.prestige_level ?? 21}`
+            : id,
+        ),
+      });
+      if (error) throw error;
+    }
+    setWardrobeRefresh((value) => value + 1);
+    setWardrobe((previous) =>
+      previous?.me === me
+        ? {
+            ...previous,
+            items: previous.items.map((item) =>
+              pendingIds.includes(item.id) ? { ...item, pending: false } : item,
+            ),
+          }
+        : previous,
+    );
     ownAchievements.update((items) =>
       items.map((badge) => ({
         ...badge,
@@ -584,7 +636,6 @@ export default function Dashboard({ section, memberId }) {
   }
   function finishBadgeCelebration() {
     if (celebration) {
-      acknowledgeCosmeticUnlocks(celebration);
       setData((current) =>
         current?.celebration?.id === celebration.id
           ? { ...current, celebration: null }
@@ -1016,25 +1067,47 @@ export default function Dashboard({ section, memberId }) {
         </div>
       </main>
       <LevelUpNotice celebration={holdLevelNotice ? null : celebration} />
-      {pendingBadges.length > 0 &&
+      {tryOn && tryOn.me === me && (
+        <Wardrobe
+          member={mine}
+          initialItem={tryOn.item}
+          onClose={() => setTryOn(null)}
+          onSaved={(appearance) => {
+            updateAvatar(appearance);
+            setTryOn(null);
+          }}
+        />
+      )}
+      {showRewards &&
+        wardrobeReady &&
+        !ownAchievements.loading &&
+        tryOn?.me !== me &&
         !editor &&
         !profileDialogOpen &&
         !questOpen && (
           <AchievementCelebration
             key={me}
             badges={pendingBadges}
+            member={mine}
+            cosmetics={rewardItems}
+            onTry={(item) => setTryOn({ me, item })}
             levelUp={celebration}
             onDismiss={dismissBadges}
             onLater={(ids) => {
               setPostponedBadges((previous) => ({
                 me,
-                ids: [...(previous?.me === me ? previous.ids : []), ...ids],
+                ids: [
+                  ...(previous?.me === me ? previous.ids : []),
+                  ...ids,
+                  ...rewardItems.map((item) => item.id),
+                ],
               }));
               finishBadgeCelebration();
             }}
           />
         )}
       {weekGroup >= groupTarget &&
+        tryOn?.me !== me &&
         !editor &&
         !profileDialogOpen &&
         (questOpen || (!holdLevelNotice && !celebration)) && (

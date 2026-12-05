@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Lock, X } from "lucide-react";
 import { db } from "../lib/client";
 import { dataErrorMessage } from "../lib/data-feedback.mjs";
-import Avatar, { defaultAppearance } from "./avatar";
+import Avatar, { defaultAppearance, prestigeDetails } from "./avatar";
 
 const categories = [
   ["color", "Color"],
@@ -11,16 +11,23 @@ const categories = [
   ["accessory", "Accessory"],
 ];
 
-export default function Wardrobe({ member, onClose, onSaved }) {
+export default function Wardrobe({ member, initialItem, onClose, onSaved }) {
   const dialog = useRef(null);
   const saved = member.avatar_appearance ?? defaultAppearance;
-  const [draft, setDraft] = useState(saved);
-  const [slot, setSlot] = useState("color");
+  const [draft, setDraft] = useState(
+    initialItem ? { ...saved, [initialItem.slot]: initialItem.id } : saved,
+  );
+  const [slot, setSlot] = useState(initialItem?.slot ?? "color");
   const [items, setItems] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
+  const next = items?.find((item) => !item.owned && item.minimum_level);
+  const prestige = items?.find((item) => item.owned && item.id === "prestige");
+  const upcoming = next ?? prestige;
+  const prestigeLevel = saved.prestige_level ?? 21;
+  const { rank, notches } = prestigeDetails(prestigeLevel);
   const changed = categories.some(([key]) => draft[key] !== saved[key]);
   const locked =
     items?.filter((item) => draft[item.slot] === item.id && !item.owned) ?? [];
@@ -103,6 +110,27 @@ export default function Wardrobe({ member, onClose, onSaved }) {
         </div>
         {items ? (
           <>
+            {upcoming && (
+              <div className="wardrobe-next">
+                <Avatar
+                  name={member.name}
+                  appearance={{
+                    ...draft,
+                    [upcoming.slot]: upcoming.id,
+                    prestige_level: prestigeLevel + 1,
+                  }}
+                />
+                <span>
+                  Next at level {next?.minimum_level ?? prestigeLevel + 1} ·{" "}
+                  <strong>
+                    {next?.label ??
+                      (notches === 5
+                        ? `Prestige rank ${rank + 1}`
+                        : "Prestige notch")}
+                  </strong>
+                </span>
+              </div>
+            )}
             <fieldset
               className="wardrobe-categories"
               aria-label="Avatar category"
@@ -144,10 +172,16 @@ export default function Wardrobe({ member, onClose, onSaved }) {
                     <span className="wardrobe-item">
                       <Avatar
                         name={member.name}
-                        appearance={{ ...defaultAppearance, [slot]: item.id }}
+                        appearance={{ ...draft, [slot]: item.id }}
                         size="sample"
                       />
                       <span>{item.label}</span>
+                      {item.id === "prestige" && item.owned && (
+                        <small>
+                          Rank {rank} · {notches}/5 notches · Highest level{" "}
+                          {prestigeLevel}
+                        </small>
+                      )}
                       {!item.owned && (
                         <small>
                           <Lock size={11} aria-hidden="true" /> Level{" "}
